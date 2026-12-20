@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TheSource POS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons for crisp UI -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F4F6F8;
+            color: #111827;
+            user-select: none;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D1D5DB;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9CA3AF;
+        }
+        .pos-card:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Top Navigation Bar (Square POS Style) -->
+    <header class="bg-white border-b border-gray-200 h-16 px-4 sm:px-6 flex items-center justify-between shrink-0 z-10">
+        <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 bg-black text-white rounded-lg flex items-center justify-center font-bold text-lg tracking-tight">
+                TS
+            </div>
+            <div>
+                <h1 class="font-bold text-gray-900 leading-tight text-sm sm:text-base">TheSource POS</h1>
+                <p class="text-[11px] text-gray-500 font-medium">Owner Terminal</p>
+            </div>
+        </div>
+
+        <!-- Center Navigation Tabs -->
+        <nav class="flex space-x-1 bg-gray-100 p-1 rounded-xl">
+            <button onclick="switchTab('checkout')" id="tab-checkout" class="nav-btn px-2.5 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-gray-900 shadow-sm flex items-center space-x-1.5">
+                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Checkout</span>
+            </button>
+            <button onclick="switchTab('inventory')" id="tab-inventory" class="nav-btn px-2.5 sm:px-4 py-1.5 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 transition-all flex items-center space-x-1.5">
+                <i data-lucide="package" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Inventory</span>
+            </button>
+            <button onclick="switchTab('customers')" id="tab-customers" class="nav-btn px-2.5 sm:px-4 py-1.5 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 transition-all flex items-center space-x-1.5">
+                <i data-lucide="users" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Customers</span>
+            </button>
+            <button onclick="switchTab('suppliers')" id="tab-suppliers" class="nav-btn px-2.5 sm:px-4 py-1.5 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 transition-all flex items-center space-x-1.5">
+                <i data-lucide="truck" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Suppliers</span>
+            </button>
+            <button onclick="switchTab('reports')" id="tab-reports" class="nav-btn px-2.5 sm:px-4 py-1.5 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 transition-all flex items-center space-x-1.5">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Reports</span>
+            </button>
+        </nav>
+
+        <!-- Right Status / Date -->
+        <div class="flex items-center space-x-3 text-right">
+            <div class="hidden md:block">
+                <p class="text-xs font-semibold text-gray-800" id="current-date">Dec 20, 2026</p>
+                <p class="text-[11px] text-emerald-600 font-medium flex items-center justify-end gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Online
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-hidden relative">
+
+        <!-- ==================== VIEW 1: CHECKOUT (POS) ==================== -->
+        <section id="view-checkout" class="h-full flex flex-col lg:flex-row">
+            <!-- Left Side: Product Grid -->
+            <div class="flex-1 flex flex-col h-full overflow-hidden p-4 sm:p-6">
+                <!-- Search & Category Filters -->
+                <div class="flex flex-col sm:flex-row gap-3 mb-5 shrink-0">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="pos-search" oninput="renderPOSGrid()" placeholder="Search items by name..." 
+                            class="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                    </div>
+                    <div class="flex gap-2 overflow-x-auto pb-1 sm:pb-0" id="category-filters">
+                        <!-- Dynamically populated with custom categories -->
+                    </div>
+                </div>
+
+                <!-- Products Grid -->
+                <div class="flex-1 overflow-y-auto pr-1">
+                    <div id="pos-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 pb-20 lg:pb-6">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Current Sale Cart (Square Sidebar Style) -->
+            <aside class="w-full lg:w-[380px] xl:w-[410px] bg-white border-t lg:border-t-0 lg:border-l border-gray-200 flex flex-col h-[45vh] lg:h-full shrink-0 shadow-lg lg:shadow-none z-10">
+                <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between shrink-0">
+                    <div>
+                        <h2 class="font-bold text-gray-900 text-base">Current Sale</h2>
+                        <p class="text-xs text-gray-500" id="cart-count">0 items</p>
+                    </div>
+                    <button onclick="clearCart()" class="text-xs font-semibold text-red-500 hover:text-red-600 px-2.5 py-1.5 rounded-lg hover:bg-red-50 transition">
+                        Clear
+                    </button>
+                </div>
+
+                <!-- Assign Customer to Sale -->
+                <div class="px-5 py-2.5 bg-gray-50 border-b border-gray-100 flex items-center gap-2 shrink-0">
+                    <i data-lucide="user" class="w-4 h-4 text-gray-400 shrink-0"></i>
+                    <select id="cart-customer" class="w-full bg-transparent text-xs sm:text-sm font-medium text-gray-700 focus:outline-none cursor-pointer">
+                        <option value="">Walk-in Customer</option>
+                    </select>
+                    <button onclick="openCustomerModal()" class="text-xs font-semibold text-blue-600 hover:text-blue-800 whitespace-nowrap">+ New</button>
+                </div>
+
+                <!-- Cart Items List -->
+                <div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-2.5">
+                    <!-- Empty State -->
+                    <div class="h-full flex flex-col items-center justify-center text-gray-400">
+                        <i data-lucide="shopping-bag" class="w-10 h-10 mb-2 opacity-40"></i>
+                        <p class="text-sm font-medium">Tap an item to start a sale</p>
+                    </div>
+                </div>
+
+                <!-- Cart Totals & Charge Button -->
+                <div class="p-5 border-t border-gray-100 bg-gray-50/70 shrink-0 space-y-3">
+                    <!-- Payment Method Selector -->
+                    <div>
+                        <label for="payment-method" class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1">Payment Method</label>
+                        <select id="payment-method" class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            <option value="Cash">Cash</option>
+                            <option value="E-Wallet">E-Wallet (GCash / Maya)</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Credit">Credit (Pay Later)</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1.5 text-sm">
+                        <div class="flex justify-between text-gray-600">
+                            <span>Subtotal</span>
+                            <span id="cart-subtotal">₱0.00</span>
+                        </div>
+                        <div class="flex justify-between font-bold text-gray-900 text-lg pt-2 border-t border-gray-200">
+                            <span>Total</span>
+                            <span id="cart-total">₱0.00</span>
+                        </div>
+                    </div>
+                    <button onclick="completeSale()" id="charge-btn" disabled
+                        class="w-full py-3.5 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition shadow-sm flex items-center justify-center space-x-2">
+                        <span>Charge</span>
+                        <span id="charge-btn-amount">₱0.00</span>
+                    </button>
+                </div>
+            </aside>
+        </section>
+
+        <!-- ==================== VIEW 2: INVENTORY ==================== -->
+        <section id="view-inventory" class="h-full hidden overflow-y-auto p-4 sm:p-6">
+            <div class="max-w-6xl mx-auto space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">Inventory & Products</h2>
+                        <p class="text-sm text-gray-500">Add new items and track available stock counts.</p>
+                    </div>
+                    <button onclick="openProductModal()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Add Product
+                    </button>
+                </div>
+
+                <!-- Inventory Table Card -->
+                <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    <th class="px-5 py-3.5">Product Name</th>
+                                    <th class="px-5 py-3.5">Category</th>
+                                    <th class="px-5 py-3.5">COGS</th>
+                                    <th class="px-5 py-3.5">Price</th>
+                                    <th class="px-5 py-3.5">Stock Count</th>
+                                    <th class="px-5 py-3.5">Last Restock</th>
+                                    <th class="px-5 py-3.5">Status</th>
+                                    <th class="px-5 py-3.5 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-tbody" class="divide-y divide-gray-100 text-sm">
+                                <!-- Dynamically populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 3: CUSTOMERS ==================== -->
+        <section id="view-customers" class="h-full hidden overflow-y-auto p-4 sm:p-6">
+            <div class="max-w-6xl mx-auto space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">Customers</h2>
+                        <p class="text-sm text-gray-500">Save regular buyers, track last orders, and manage credit balances.</p>
+                    </div>
+                    <button onclick="openCustomerModal()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i> Add Customer
+                    </button>
+                </div>
+
+                <!-- Weekly Credit Reminder Banner -->
+                <div id="credit-reminder-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex items-start gap-3">
+                        <i data-lucide="bell-ring" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                        <div>
+                            <p class="text-sm font-bold text-amber-900">Weekly Credit Collection Reminder</p>
+                            <p class="text-xs text-amber-700" id="credit-reminder-text">You have unpaid customer credit balances to follow up on.</p>
+                        </div>
+                    </div>
+                    <span class="text-sm font-bold text-amber-900 whitespace-nowrap" id="credit-total-badge">₱0.00 owed</span>
+                </div>
+
+                <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    <th class="px-5 py-3.5">Name</th>
+                                    <th class="px-5 py-3.5">Phone / Contact</th>
+                                    <th class="px-5 py-3.5">Last Order</th>
+                                    <th class="px-5 py-3.5">Orders</th>
+                                    <th class="px-5 py-3.5 text-right">Credit Balance</th>
+                                    <th class="px-5 py-3.5 text-right">Total Spent</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customers-tbody" class="divide-y divide-gray-100 text-sm">
+                                <!-- Dynamically populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Customer Credit Purchases Log -->
+                <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                        <h3 class="font-bold text-gray-900">Customer Credit Purchases</h3>
+                        <span class="text-xs text-gray-500">Weekly reminders trigger every 7 days</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    <th class="px-5 py-3.5">Customer</th>
+                                    <th class="px-5 py-3.5">Purchase Date</th>
+                                    <th class="px-5 py-3.5">Reminder</th>
+                                    <th class="px-5 py-3.5 text-right">Amount</th>
+                                    <th class="px-5 py-3.5">Status</th>
+                                    <th class="px-5 py-3.5 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="credit-tbody" class="divide-y divide-gray-100 text-sm">
+                                <!-- Dynamically populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 3.5: SUPPLIERS & CONSIGNMENT ==================== -->
+        <section id="view-suppliers" class="h-full hidden overflow-y-auto p-4 sm:p-6">
+            <div class="max-w-6xl mx-auto space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">Suppliers & Consignment</h2>
+                        <p class="text-sm text-gray-500">Track unpaid consignment items sold and log supplier payments.</p>
+                    </div>
+                    <button onclick="openPaymentModal()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition">
+                        <i data-lucide="banknote" class="w-4 h-4"></i> Record Payment
+                    </button>
+                </div>
+
+                <!-- Summary KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Unpaid Consignment Balance</p>
+                        <h3 class="text-2xl font-bold text-amber-600 mt-1" id="supplier-unpaid-total">₱0.00</h3>
+                        <p class="text-xs text-gray-500 mt-1">Amount owed to suppliers for sold consignment items</p>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Payments Recorded</p>
+                        <h3 class="text-2xl font-bold text-emerald-700 mt-1" id="supplier-paid-total">₱0.00</h3>
+                        <p class="text-xs text-gray-500 mt-1">All settled supplier & consignment payouts</p>
+                    </div>
+                </div>
+
+                <!-- Unpaid / Sold Consignment Items Table -->
+                <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                        <h3 class="font-bold text-gray-900">Consignment Items Sold</h3>
+                        <span class="text-xs text-gray-500">Mark as paid once you settle with the supplier</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    <th class="px-5 py-3.5">Item</th>
+                                    <th class="px-5 py-3.5">Supplier</th>
+                                    <th class="px-5 py-3.5">Date Sold</th>
+                                    <th class="px-5 py-3.5 text-center">Qty</th>
+                                    <th class="px-5 py-3.5 text-right">Amount Owed (COGS)</th>
+                                    <th class="px-5 py-3.5">Status</th>
+                                    <th class="px-5 py-3.5 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="consignment-tbody" class="divide-y divide-gray-100 text-sm">
+                                <!-- Dynamically populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Supplier Payment History Table -->
+                <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="px-5 py-4 border-b border-gray-100">
+                        <h3 class="font-bold text-gray-900">Supplier Payment History</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    <th class="px-5 py-3.5">Date</th>
+                                    <th class="px-5 py-3.5">Note / Reference</th>
+                                    <th class="px-5 py-3.5 text-right">Amount Paid</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payments-tbody" class="divide-y divide-gray-100 text-sm">
+                                <!-- Dynamically populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 4: MONTHLY REPORTS ==================== -->
+        <section id="view-reports" class="h-full hidden overflow-y-auto p-4 sm:p-6">
+            <div class="max-w-6xl mx-auto space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">Monthly Sales Report</h2>
+                        <p class="text-sm text-gray-500">Summary of items sold and total revenue for <span id="report-month-label">this month</span>.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="exportBackupJSON()" class="px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="save" class="w-4 h-4"></i> Backup Data
+                        </button>
+                        <button onclick="exportReportCSV()" class="px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+                        </button>
+                        <button onclick="resetAllData()" class="px-3.5 py-2.5 bg-red-50 border border-red-200 hover:bg-red-100 text-red-700 rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i> Clear / Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary KPI Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                        <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Total Revenue</p>
+                        <h3 class="text-xl sm:text-2xl font-bold text-gray-900 mt-1" id="report-revenue">₱0.00</h3>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                        <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Total COGS</p>
+                        <h3 class="text-xl sm:text-2xl font-bold text-gray-700 mt-1" id="report-cogs">₱0.00</h3>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                        <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Est. Gross Profit</p>
+                        <h3 class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1" id="report-profit">₱0.00</h3>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                        <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Units Sold</p>
+                        <h3 class="text-xl sm:text-2xl font-bold text-blue-600 mt-1" id="report-units">0</h3>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm col-span-2 lg:col-span-1">
+                        <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Transactions</p>
+                        <h3 class="text-xl sm:text-2xl font-bold text-gray-900 mt-1" id="report-tx">0</h3>
+                    </div>
+                </div>
+
+                <!-- Itemized Monthly Breakdown -->
+                <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="px-5 py-4 border-b border-gray-100">
+                        <h3 class="font-bold text-gray-900">Items Sold Breakdown</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    <th class="px-5 py-3.5">Item Name</th>
+                                    <th class="px-5 py-3.5">Category</th>
+                                    <th class="px-5 py-3.5 text-center">Qty Sold</th>
+                                    <th class="px-5 py-3.5 text-right">Total Revenue</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-tbody" class="divide-y divide-gray-100 text-sm">
+                                <!-- Dynamically populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Add Product Modal -->
+    <div id="product-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900">Add New Product</h3>
+                <button onclick="closeProductModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveNewProduct(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Product Name</label>
+                    <input type="text" id="prod-name" required placeholder="e.g., Iced Matcha Latte"
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Category (select or type new)</label>
+                    <input list="category-list" id="prod-category" required placeholder="e.g., Beverages or type a new one"
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <datalist id="category-list"></datalist>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Selling Price (₱)</label>
+                        <input type="number" step="0.01" id="prod-price" required placeholder="150"
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">COGS / Cost (₱)</label>
+                        <input type="number" step="0.01" id="prod-cogs" required placeholder="75"
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Initial Stock Count</label>
+                        <input type="number" id="prod-stock" required placeholder="25"
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Reorder Threshold</label>
+                        <input type="number" id="prod-reorder" required value="5" min="0" placeholder="5"
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Last Restock Date</label>
+                    <input type="date" id="prod-restock" required
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-2.5">
+                    <label class="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+                        <input type="checkbox" id="prod-consignment" onchange="toggleSupplierField()" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        This item is on Consignment (pay supplier after sale)
+                    </label>
+                    <div id="supplier-field-wrap" class="hidden">
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Supplier Name</label>
+                        <input type="text" id="prod-supplier" placeholder="e.g., Local Roasters PH"
+                            class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+                <div class="pt-2 flex gap-2 justify-end">
+                    <button type="button" onclick="closeProductModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Record Supplier Payment Modal -->
+    <div id="payment-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900">Record Supplier Payment</h3>
+                <button onclick="closePaymentModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveSupplierPayment(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Link Consignment Item (optional)</label>
+                    <select id="pay-consignment" onchange="handleConsignmentSelect()"
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="">None (General consignment payment)</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Amount Paid (₱)</label>
+                        <input type="number" step="0.01" id="pay-amount" required placeholder="500"
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Payment Date</label>
+                        <input type="date" id="pay-date" required
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Note / Reference (optional)</label>
+                    <input type="text" id="pay-note" placeholder="e.g., GCash ref #1234 or Consignment batch"
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="pt-2 flex gap-2 justify-end">
+                    <button type="button" onclick="closePaymentModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Save Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Customer Modal -->
+    <div id="customer-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900">Add New Customer</h3>
+                <button onclick="closeCustomerModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveNewCustomer(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Customer Name</label>
+                    <input type="text" id="cust-name" required placeholder="e.g., Maria Santos"
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Phone / Contact (optional)</label>
+                    <input type="text" id="cust-phone" placeholder="e.g., 0917-123-4567"
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="pt-2 flex gap-2 justify-end">
+                    <button type="button" onclick="closeCustomerModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Save Customer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification (No alert() used) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 z-50">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg">Action completed</span>
+    </div>
+
+    <script>
+        // Helper for today's date in YYYY-MM-DD
+        const todayStr = () => new Date().toISOString().split('T')[0];
+
+        // Custom Categories list (user can add more)
+        let categories = ["Beverages", "Apparel", "Accessories"];
+
+        // Sample Initial Data for the Design Prototype (with COGS, Last Restock Date, Reorder Threshold & Consignment)
+        let products = [
+            { id: 1, name: "Signature Cold Brew", category: "Beverages", price: 140, cogs: 55, stock: 24, reorderAt: 5, lastRestock: "2026-12-18", isConsignment: false, supplier: "", color: "bg-amber-100 text-amber-800" },
+            { id: 2, name: "Iced Matcha Latte", category: "Beverages", price: 165, cogs: 70, stock: 18, reorderAt: 5, lastRestock: "2026-12-19", isConsignment: false, supplier: "", color: "bg-emerald-100 text-emerald-800" },
+            { id: 3, name: "TheSource Classic Tee", category: "Apparel", price: 550, cogs: 260, stock: 12, reorderAt: 5, lastRestock: "2026-12-10", isConsignment: true, supplier: "PrintCraft Studio", color: "bg-blue-100 text-blue-800" },
+            { id: 4, name: "Canvas Tote Bag", category: "Accessories", price: 320, cogs: 140, stock: 8, reorderAt: 4, lastRestock: "2026-12-12", isConsignment: true, supplier: "Iloilo Weave Co.", color: "bg-purple-100 text-purple-800" },
+            { id: 5, name: "Minimalist Cap", category: "Apparel", price: 450, cogs: 190, stock: 4, reorderAt: 5, lastRestock: "2026-11-28", isConsignment: true, supplier: "PrintCraft Studio", color: "bg-rose-100 text-rose-800" },
+            { id: 6, name: "Stainless Tumbler", category: "Accessories", price: 680, cogs: 320, stock: 15, reorderAt: 5, lastRestock: "2026-12-15", isConsignment: false, supplier: "", color: "bg-slate-200 text-slate-800" },
+            { id: 7, name: "Caramel Macchiato", category: "Beverages", price: 155, cogs: 60, stock: 20, reorderAt: 6, lastRestock: "2026-12-19", isConsignment: false, supplier: "", color: "bg-orange-100 text-orange-800" },
+            { id: 8, name: "Sticker Pack", category: "Accessories", price: 100, cogs: 25, stock: 40, reorderAt: 10, lastRestock: "2026-12-05", isConsignment: true, supplier: "Ink & Paper PH", color: "bg-cyan-100 text-cyan-800" }
+        ];
+
+        // Sample Consignment Items Sold (Tracks Unpaid vs Paid)
+        let consignmentSales = [
+            { id: 101, productId: 3, productName: "TheSource Classic Tee", supplier: "PrintCraft Studio", qty: 2, amountOwed: 520, dateSold: "2026-12-15", paid: false },
+            { id: 102, productId: 4, productName: "Canvas Tote Bag", supplier: "Iloilo Weave Co.", qty: 3, amountOwed: 420, dateSold: "2026-12-14", paid: true }
+        ];
+
+        // Sample Supplier Payment History
+        let supplierPayments = [
+            { id: 201, date: "2026-12-16", amount: 420, note: "Consignment payout: Canvas Tote Bag (x3)" }
+        ];
+
+        // Sample Customers
+        let customers = [
+            { id: 1, name: "Juan Dela Cruz", phone: "0917-555-0142", orders: 4, spent: 1620, lastOrder: "2026-12-10", creditBalance: 550 },
+            { id: 2, name: "Anna Reyes", phone: "0928-555-0199", orders: 2, spent: 870, lastOrder: "2026-12-18", creditBalance: 0 }
+        ];
+
+        // Sample Customer Credit Purchases (Pay Later)
+        let creditSales = [
+            { id: 301, customerId: 1, customerName: "Juan Dela Cruz", date: "2026-12-10", amount: 550, paid: false }
+        ];
+
+        // Sample Monthly Sales Records (with COGS total)
+        let salesHistory = [
+            { productId: 1, qty: 12, total: 1680, cogsTotal: 660 },
+            { productId: 3, qty: 4, total: 2200, cogsTotal: 1040 },
+            { productId: 2, qty: 9, total: 1485, cogsTotal: 630 },
+            { productId: 4, qty: 5, total: 1600, cogsTotal: 700 }
+        ];
+        let totalTransactions = 14;
+
+        let cart = [];
+        let activeCategory = 'All';
+
+        // ---- Persistent Storage (localStorage) ----
+        const STORAGE_KEY = 'thesource_pos_data_v1';
+
+        function saveData() {
+            try {
+                const payload = {
+                    categories,
+                    products,
+                    consignmentSales,
+                    supplierPayments,
+                    customers,
+                    creditSales,
+                    salesHistory,
+                    totalTransactions
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (err) {
+                console.error('Failed to save to localStorage:', err);
+            }
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                if (Array.isArray(data.categories)) categories = data.categories;
+                if (Array.isArray(data.products)) products = data.products;
+                if (Array.isArray(data.consignmentSales)) consignmentSales = data.consignmentSales;
+                if (Array.isArray(data.supplierPayments)) supplierPayments = data.supplierPayments;
+                if (Array.isArray(data.customers)) customers = data.customers;
+                if (Array.isArray(data.creditSales)) creditSales = data.creditSales;
+                if (Array.isArray(data.salesHistory)) salesHistory = data.salesHistory;
+                if (typeof data.totalTransactions === 'number') totalTransactions = data.totalTransactions;
+            } catch (err) {
+                console.error('Failed to load from localStorage:', err);
+            }
+        }
+
+        function resetAllData() {
+            localStorage.removeItem(STORAGE_KEY);
+            categories = ["Beverages", "Apparel", "Accessories"];
+            products = [];
+            consignmentSales = [];
+            supplierPayments = [];
+            customers = [];
+            creditSales = [];
+            salesHistory = [];
+            totalTransactions = 0;
+            cart = [];
+            saveData();
+            renderCategoryFilters();
+            renderCustomerOptions();
+            renderCart();
+            renderPOSGrid();
+            renderInventory();
+            renderCustomers();
+            renderSuppliers();
+            renderReports();
+            showToast('Store cleared! You can now add your own products.');
+        }
+
+        // Initialize Icons & Render
+        window.onload = () => {
+            loadData();
+            lucide.createIcons();
+            const now = new Date();
+            document.getElementById('current-date').innerText = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            document.getElementById('report-month-label').innerText = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            document.getElementById('prod-restock').value = todayStr();
+            document.getElementById('pay-date').value = todayStr();
+            renderCategoryFilters();
+            renderCustomerOptions();
+            renderPOSGrid();
+            renderInventory();
+            renderCustomers();
+            renderSuppliers();
+            renderReports();
+        };
+
+        // Tab Switching
+        function switchTab(tab) {
+            ['checkout', 'inventory', 'customers', 'suppliers', 'reports'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-white', 'text-gray-900', 'shadow-sm', 'font-semibold');
+                btn.classList.add('text-gray-600', 'font-medium');
+            });
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tab}`);
+            activeBtn.classList.add('bg-white', 'text-gray-900', 'shadow-sm', 'font-semibold');
+            activeBtn.classList.remove('text-gray-600', 'font-medium');
+            lucide.createIcons();
+        }
+
+        // Render Dynamic Category Buttons & Datalist
+        function renderCategoryFilters() {
+            const container = document.getElementById('category-filters');
+            const allCats = ['All', ...categories];
+            container.innerHTML = allCats.map(cat => `
+                <button onclick="setCategory('${cat.replace(/'/g, "\\'")}')" 
+                    class="cat-btn px-4 py-2 rounded-xl text-sm whitespace-nowrap ${activeCategory === cat ? 'font-semibold bg-gray-900 text-white' : 'font-medium bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}">
+                    ${cat}
+                </button>
+            `).join('');
+
+            const datalist = document.getElementById('category-list');
+            datalist.innerHTML = categories.map(cat => `<option value="${cat}">`).join('');
+        }
+
+        // Category Filter
+        function setCategory(cat) {
+            activeCategory = cat;
+            renderCategoryFilters();
+            renderPOSGrid();
+        }
+
+        // Render POS Product Grid
+        function renderPOSGrid() {
+            const search = document.getElementById('pos-search').value.toLowerCase();
+            const grid = document.getElementById('pos-grid');
+            const filtered = products.filter(p => 
+                (activeCategory === 'All' || p.category === activeCategory) &&
+                p.name.toLowerCase().includes(search)
+            );
+
+            grid.innerHTML = filtered.map(p => {
+                const initials = p.name.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+                const outOfStock = p.stock <= 0;
+                return `
+                    <button onclick="addToCart(${p.id})" ${outOfStock ? 'disabled' : ''} 
+                        class="pos-card bg-white border border-gray-200 rounded-2xl p-4 text-left flex flex-col justify-between transition shadow-xs hover:border-blue-400 hover:shadow-md ${outOfStock ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} h-36 sm:h-40">
+                        <div class="flex items-start justify-between w-full">
+                            <div class="w-10 h-10 rounded-xl ${p.color} font-bold text-sm flex items-center justify-center">
+                                ${initials}
+                            </div>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.stock <= (p.reorderAt ?? 5) ? 'bg-red-50 text-red-600' : 'bg-gray-100 text-gray-600'}">
+                                ${p.stock} left
+                            </span>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-gray-900 text-sm leading-snug line-clamp-2">${p.name}</p>
+                            <p class="font-bold text-blue-600 text-sm mt-1">₱${p.price.toFixed(2)}</p>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // Cart Logic
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product || product.stock <= 0) return;
+
+            const existing = cart.find(item => item.id === productId);
+            if (existing) {
+                if (existing.qty >= product.stock) {
+                    showToast(`Only ${product.stock} in stock!`, true);
+                    return;
+                }
+                existing.qty++;
+            } else {
+                cart.push({ ...product, qty: 1 });
+            }
+            renderCart();
+        }
+
+        function updateCartQty(productId, delta) {
+            const item = cart.find(i => i.id === productId);
+            const product = products.find(p => p.id === productId);
+            if (!item) return;
+
+            item.qty += delta;
+            if (item.qty > product.stock) {
+                item.qty = product.stock;
+                showToast(`Max stock reached (${product.stock})`, true);
+            }
+            if (item.qty <= 0) {
+                cart = cart.filter(i => i.id !== productId);
+            }
+            renderCart();
+        }
+
+        function clearCart() {
+            cart = [];
+            renderCart();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
+            const subtotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+
+            document.getElementById('cart-count').innerText = `${totalItems} item${totalItems !== 1 ? 's' : ''}`;
+            document.getElementById('cart-subtotal').innerText = `₱${subtotal.toFixed(2)}`;
+            document.getElementById('cart-total').innerText = `₱${subtotal.toFixed(2)}`;
+            document.getElementById('charge-btn-amount').innerText = `₱${subtotal.toFixed(2)}`;
+            document.getElementById('charge-btn').disabled = cart.length === 0;
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-gray-400">
+                        <i data-lucide="shopping-bag" class="w-10 h-10 mb-2 opacity-40"></i>
+                        <p class="text-sm font-medium">Tap an item to start a sale</p>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = cart.map(item => `
+                <div class="flex items-center justify-between bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <div class="min-w-0 pr-2">
+                        <p class="font-semibold text-gray-900 text-sm truncate">${item.name}</p>
+                        <p class="text-xs text-gray-500">₱${item.price.toFixed(2)} each</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="updateCartQty(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-white border border-gray-200 font-bold text-gray-700 hover:bg-gray-100 flex items-center justify-center">−</button>
+                        <span class="w-5 text-center font-bold text-sm">${item.qty}</span>
+                        <button onclick="updateCartQty(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-white border border-gray-200 font-bold text-gray-700 hover:bg-gray-100 flex items-center justify-center">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Complete Sale -> Update Stock, Customer, & Reports
+        function completeSale() {
+            if (cart.length === 0) return;
+
+            const saleTotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+            const selectedCustomerId = document.getElementById('cart-customer').value;
+            const paymentMethod = document.getElementById('payment-method').value;
+
+            if (paymentMethod === 'Credit' && !selectedCustomerId) {
+                showToast('Please select a customer for Credit (Pay Later) sales.');
+                return;
+            }
+
+            cart.forEach(item => {
+                // Deduct inventory
+                const prod = products.find(p => p.id === item.id);
+                if (prod) prod.stock -= item.qty;
+
+                const lineCogs = (item.cogs || 0) * item.qty;
+
+                // Track sold consignment item as Unpaid
+                if (prod && prod.isConsignment) {
+                    consignmentSales.unshift({
+                        id: Date.now() + Math.floor(Math.random() * 1000),
+                        productId: prod.id,
+                        productName: prod.name,
+                        supplier: prod.supplier || 'Unknown Supplier',
+                        qty: item.qty,
+                        amountOwed: lineCogs,
+                        dateSold: todayStr(),
+                        paid: false
+                    });
+                }
+
+                // Record in monthly report
+                const existingReport = salesHistory.find(s => s.productId === item.id);
+                if (existingReport) {
+                    existingReport.qty += item.qty;
+                    existingReport.total += item.price * item.qty;
+                    existingReport.cogsTotal = (existingReport.cogsTotal || 0) + lineCogs;
+                } else {
+                    salesHistory.push({ productId: item.id, qty: item.qty, total: item.price * item.qty, cogsTotal: lineCogs });
+                }
+            });
+
+            // Update customer stats if selected
+            if (selectedCustomerId) {
+                const cust = customers.find(c => c.id == selectedCustomerId);
+                if (cust) {
+                    cust.orders++;
+                    cust.spent += saleTotal;
+                    cust.lastOrder = todayStr();
+
+                    if (paymentMethod === 'Credit') {
+                        cust.creditBalance = (cust.creditBalance || 0) + saleTotal;
+                        creditSales.unshift({
+                            id: Date.now(),
+                            customerId: cust.id,
+                            customerName: cust.name,
+                            date: todayStr(),
+                            amount: saleTotal,
+                            paid: false
+                        });
+                    }
+                }
+            }
+
+            totalTransactions++;
+            cart = [];
+            document.getElementById('cart-customer').value = '';
+            document.getElementById('payment-method').value = 'Cash';
+            renderCart();
+            renderPOSGrid();
+            renderInventory();
+            renderCustomers();
+            renderSuppliers();
+            renderReports();
+            saveData();
+            showToast(paymentMethod === 'Credit'
+                ? `Credit sale saved (₱${saleTotal.toFixed(2)}). Weekly reminder scheduled.`
+                : `Sale recorded via ${paymentMethod}! Inventory & report updated.`);
+        }
+        // Render Customers Table, Credit Reminders & Cart Dropdown
+        function renderCustomers() {
+            const tbody = document.getElementById('customers-tbody');
+            tbody.innerHTML = customers.map(c => `
+                <tr class="hover:bg-gray-50 transition">
+                    <td class="px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${c.name}</td>
+                    <td class="px-5 py-3.5 text-gray-600 whitespace-nowrap">${c.phone || '—'}</td>
+                    <td class="px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${c.lastOrder || '—'}</td>
+                    <td class="px-5 py-3.5 font-medium text-gray-800">${c.orders}</td>
+                    <td class="px-5 py-3.5 text-right font-semibold whitespace-nowrap ${c.creditBalance > 0 ? 'text-amber-600' : 'text-gray-400'}">₱${(c.creditBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                    <td class="px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">₱${c.spent.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                </tr>
+            `).join('');
+
+            // Weekly Credit Reminder Banner
+            const unpaidCredits = creditSales.filter(c => !c.paid);
+            const totalOwed = unpaidCredits.reduce((s, c) => s + c.amount, 0);
+            const banner = document.getElementById('credit-reminder-banner');
+            if (unpaidCredits.length > 0) {
+                banner.classList.remove('hidden');
+                document.getElementById('credit-reminder-text').innerText = `${unpaidCredits.length} unpaid credit purchase${unpaidCredits.length !== 1 ? 's' : ''} awaiting collection. Follow up weekly until settled.`;
+                document.getElementById('credit-total-badge').innerText = `₱${totalOwed.toLocaleString(undefined, { minimumFractionDigits: 2 })} owed`;
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            // Credit Purchases Log
+            const creditTbody = document.getElementById('credit-tbody');
+            if (creditSales.length === 0) {
+                creditTbody.innerHTML = `<tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">No credit purchases recorded.</td></tr>`;
+            } else {
+                const now = new Date();
+                creditTbody.innerHTML = creditSales.map(c => {
+                    const daysAgo = Math.max(0, Math.floor((now - new Date(c.date)) / (1000 * 60 * 60 * 24)));
+                    const reminderBadge = c.paid
+                        ? `<span class="text-xs text-gray-400">—</span>`
+                        : daysAgo >= 7
+                            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-600">Due (${daysAgo}d ago)</span>`
+                            : `<span class="text-xs text-gray-500">In ${7 - daysAgo}d</span>`;
+                    return `
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${c.customerName}</td>
+                            <td class="px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${c.date}</td>
+                            <td class="px-5 py-3.5 whitespace-nowrap">${reminderBadge}</td>
+                            <td class="px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">₱${c.amount.toFixed(2)}</td>
+                            <td class="px-5 py-3.5 whitespace-nowrap">
+                                ${c.paid
+                                    ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Paid</span>`
+                                    : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700">Unpaid</span>`
+                                }
+                            </td>
+                            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                ${!c.paid
+                                    ? `<button onclick="markCreditPaid(${c.id})" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-50 transition">Mark Paid</button>`
+                                    : `<span class="text-xs text-gray-400">Settled</span>`
+                                }
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+            lucide.createIcons();
+        }
+
+        function markCreditPaid(id) {
+            const entry = creditSales.find(c => c.id === id);
+            if (!entry || entry.paid) return;
+            entry.paid = true;
+            const cust = customers.find(c => c.id === entry.customerId);
+            if (cust) cust.creditBalance = Math.max(0, (cust.creditBalance || 0) - entry.amount);
+            renderCustomers();
+            saveData();
+            showToast(`Credit payment of ₱${entry.amount.toFixed(2)} settled for ${entry.customerName}!`);
+        }
+
+        // Render Inventory Table
+        function renderInventory() {
+            const tbody = document.getElementById('inventory-tbody');
+            tbody.innerHTML = products.map(p => {
+                const threshold = p.reorderAt ?? 5;
+                let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">In Stock</span>`;
+                if (p.stock === 0) {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700">Out of Stock</span>`;
+                } else if (p.stock <= threshold) {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700">Reorder (≤${threshold})</span>`;
+                }
+
+                return `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">
+                            ${p.name}
+                            ${p.isConsignment ? `<span class="ml-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Consignment</span>` : ''}
+                        </td>
+                        <td class="px-5 py-3.5 text-gray-600 whitespace-nowrap">${p.category}</td>
+                        <td class="px-5 py-3.5 text-gray-600 whitespace-nowrap">₱${(p.cogs || 0).toFixed(2)}</td>
+                        <td class="px-5 py-3.5 font-medium text-gray-900 whitespace-nowrap">₱${p.price.toFixed(2)}</td>
+                        <td class="px-5 py-3.5 font-bold text-gray-900">${p.stock}</td>
+                        <td class="px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${p.lastRestock || '—'}</td>
+                        <td class="px-5 py-3.5 whitespace-nowrap">${statusBadge}</td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="restockItem(${p.id})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">+5 Stock</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function restockItem(id) {
+            const p = products.find(item => item.id === id);
+            if (p) {
+                p.stock += 5;
+                p.lastRestock = todayStr();
+                renderInventory();
+                renderPOSGrid();
+                saveData();
+                showToast(`Added +5 stock to ${p.name} (Restock date updated)`);
+            }
+        }
+
+        function renderCustomerOptions() {
+            const select = document.getElementById('cart-customer');
+            select.innerHTML = `<option value="">Walk-in Customer</option>` + 
+                customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        }
+
+        // Render Suppliers & Consignment View
+        function renderSuppliers() {
+            const unpaidTotal = consignmentSales.filter(c => !c.paid).reduce((s, c) => s + c.amountOwed, 0);
+            const paidTotal = supplierPayments.reduce((s, p) => s + p.amount, 0);
+
+            document.getElementById('supplier-unpaid-total').innerText = `₱${unpaidTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+            document.getElementById('supplier-paid-total').innerText = `₱${paidTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+
+            const consTbody = document.getElementById('consignment-tbody');
+            if (consignmentSales.length === 0) {
+                consTbody.innerHTML = `<tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">No consignment items sold yet.</td></tr>`;
+            } else {
+                consTbody.innerHTML = consignmentSales.map(c => `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${c.productName}</td>
+                        <td class="px-5 py-3.5 text-gray-600 whitespace-nowrap">${c.supplier}</td>
+                        <td class="px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${c.dateSold}</td>
+                        <td class="px-5 py-3.5 text-center font-medium text-gray-800">${c.qty}</td>
+                        <td class="px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">₱${c.amountOwed.toFixed(2)}</td>
+                        <td class="px-5 py-3.5 whitespace-nowrap">
+                            ${c.paid
+                                ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Paid</span>`
+                                : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700">Unpaid</span>`
+                            }
+                        </td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            ${!c.paid
+                                ? `<button onclick="markConsignmentPaid(${c.id})" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-50 transition">Mark Paid</button>`
+                                : `<span class="text-xs text-gray-400">Settled</span>`
+                            }
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            const payTbody = document.getElementById('payments-tbody');
+            if (supplierPayments.length === 0) {
+                payTbody.innerHTML = `<tr><td colspan="3" class="px-5 py-6 text-center text-gray-400">No payments recorded yet.</td></tr>`;
+            } else {
+                payTbody.innerHTML = supplierPayments.map(p => `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${p.date}</td>
+                        <td class="px-5 py-3.5 text-gray-600">${p.note || '—'}</td>
+                        <td class="px-5 py-3.5 text-right font-bold text-emerald-700 whitespace-nowrap">₱${p.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function markConsignmentPaid(id) {
+            const item = consignmentSales.find(c => c.id === id);
+            if (!item || item.paid) return;
+            item.paid = true;
+            supplierPayments.unshift({
+                id: Date.now(),
+                date: todayStr(),
+                amount: item.amountOwed,
+                note: `Consignment payout: ${item.productName} (x${item.qty})`
+            });
+            renderSuppliers();
+            saveData();
+            showToast(`Marked paid & logged ₱${item.amountOwed.toFixed(2)} for ${item.productName}!`);
+        }
+
+        // Render Reports
+        function renderReports() {
+            const totalRev = salesHistory.reduce((s, r) => s + r.total, 0);
+            const totalCogs = salesHistory.reduce((s, r) => s + (r.cogsTotal || 0), 0);
+            const totalProfit = totalRev - totalCogs;
+            const totalUnits = salesHistory.reduce((s, r) => s + r.qty, 0);
+
+            document.getElementById('report-revenue').innerText = `₱${totalRev.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+            document.getElementById('report-cogs').innerText = `₱${totalCogs.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+            document.getElementById('report-profit').innerText = `₱${totalProfit.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+            document.getElementById('report-units').innerText = totalUnits;
+            document.getElementById('report-tx').innerText = totalTransactions;
+
+            const tbody = document.getElementById('report-tbody');
+            const sorted = [...salesHistory].sort((a, b) => b.total - a.total);
+            tbody.innerHTML = sorted.map(r => {
+                const p = products.find(item => item.id === r.productId) || { name: 'Unknown', category: '-' };
+                return `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="px-5 py-3.5 font-semibold text-gray-900">${p.name}</td>
+                        <td class="px-5 py-3.5 text-gray-600">${p.category}</td>
+                        <td class="px-5 py-3.5 text-center font-semibold text-gray-800">${r.qty}</td>
+                        <td class="px-5 py-3.5 text-right font-bold text-gray-900">₱${r.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Modal Handlers
+        function toggleSupplierField() {
+            const checked = document.getElementById('prod-consignment').checked;
+            document.getElementById('supplier-field-wrap').classList.toggle('hidden', !checked);
+        }
+        function openProductModal() {
+            document.getElementById('prod-restock').value = todayStr();
+            document.getElementById('prod-consignment').checked = false;
+            document.getElementById('supplier-field-wrap').classList.add('hidden');
+            document.getElementById('product-modal').classList.remove('hidden');
+            document.getElementById('product-modal').classList.add('flex');
+        }
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.add('hidden');
+            document.getElementById('product-modal').classList.remove('flex');
+        }
+        function saveNewProduct(e) {
+            e.preventDefault();
+            const name = document.getElementById('prod-name').value.trim();
+            const category = document.getElementById('prod-category').value.trim();
+            const price = parseFloat(document.getElementById('prod-price').value);
+            const cogs = parseFloat(document.getElementById('prod-cogs').value);
+            const stock = parseInt(document.getElementById('prod-stock').value);
+            const reorderAt = parseInt(document.getElementById('prod-reorder').value) || 0;
+            const lastRestock = document.getElementById('prod-restock').value;
+            const isConsignment = document.getElementById('prod-consignment').checked;
+            const supplier = isConsignment ? document.getElementById('prod-supplier').value.trim() : '';
+
+            // Save custom category if it's new
+            if (category && !categories.includes(category)) {
+                categories.push(category);
+                renderCategoryFilters();
+            }
+
+            const colors = ["bg-blue-100 text-blue-800", "bg-emerald-100 text-emerald-800", "bg-amber-100 text-amber-800", "bg-purple-100 text-purple-800"];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+
+            products.push({ id: Date.now(), name, category, price, cogs, stock, reorderAt, lastRestock, isConsignment, supplier, color });
+            closeProductModal();
+            e.target.reset();
+            renderPOSGrid();
+            renderInventory();
+            saveData();
+            showToast(`Added "${name}" to inventory!`);
+        }
+
+        // Supplier Payment Modal Handlers
+        function openPaymentModal() {
+            document.getElementById('pay-date').value = todayStr();
+            const consSelect = document.getElementById('pay-consignment');
+            const unpaid = consignmentSales.filter(c => !c.paid);
+            consSelect.innerHTML = `<option value="">None (General consignment payment)</option>` +
+                unpaid.map(c => `<option value="${c.id}">${c.productName} (x${c.qty}) — ₱${c.amountOwed.toFixed(2)}</option>`).join('');
+            document.getElementById('payment-modal').classList.remove('hidden');
+            document.getElementById('payment-modal').classList.add('flex');
+        }
+        function handleConsignmentSelect() {
+            const id = document.getElementById('pay-consignment').value;
+            if (!id) return;
+            const item = consignmentSales.find(c => c.id == id);
+            if (item) {
+                document.getElementById('pay-amount').value = item.amountOwed.toFixed(2);
+                document.getElementById('pay-note').value = `Consignment payout: ${item.productName} (x${item.qty})`;
+            }
+        }
+        function closePaymentModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+            document.getElementById('payment-modal').classList.remove('flex');
+        }
+        function saveSupplierPayment(e) {
+            e.preventDefault();
+            const consignmentId = document.getElementById('pay-consignment').value;
+            const amount = parseFloat(document.getElementById('pay-amount').value);
+            const date = document.getElementById('pay-date').value;
+            const note = document.getElementById('pay-note').value.trim();
+
+            if (consignmentId) {
+                const item = consignmentSales.find(c => c.id == consignmentId);
+                if (item) item.paid = true;
+            }
+
+            supplierPayments.unshift({ id: Date.now(), date, amount, note });
+            renderSuppliers();
+            closePaymentModal();
+            e.target.reset();
+            saveData();
+            showToast(`Recorded ₱${amount.toFixed(2)} payment!`);
+        }
+
+        // Customer Modal Handlers
+        function openCustomerModal() {
+            document.getElementById('customer-modal').classList.remove('hidden');
+            document.getElementById('customer-modal').classList.add('flex');
+        }
+        function closeCustomerModal() {
+            document.getElementById('customer-modal').classList.add('hidden');
+            document.getElementById('customer-modal').classList.remove('flex');
+        }
+        function saveNewCustomer(e) {
+            e.preventDefault();
+            const name = document.getElementById('cust-name').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+            const newCust = { id: Date.now(), name, phone, orders: 0, spent: 0, lastOrder: '', creditBalance: 0 };
+            customers.push(newCust);
+            renderCustomers();
+            renderCustomerOptions();
+            document.getElementById('cart-customer').value = newCust.id;
+            closeCustomerModal();
+            e.target.reset();
+            saveData();
+            showToast(`Added customer "${name}"!`);
+        }
+
+        function exportReportCSV() {
+            const rows = [['Item Name', 'Category', 'Qty Sold', 'Total Revenue', 'Total COGS', 'Est. Profit']];
+            salesHistory.forEach(r => {
+                const p = products.find(item => item.id === r.productId) || { name: 'Unknown', category: '-' };
+                const cogs = r.cogsTotal || 0;
+                const profit = r.total - cogs;
+                rows.push([
+                    `"${p.name.replace(/"/g, '""')}"`,
+                    `"${p.category.replace(/"/g, '""')}"`,
+                    r.qty,
+                    r.total.toFixed(2),
+                    cogs.toFixed(2),
+                    profit.toFixed(2)
+                ]);
+            });
+            const csv = rows.map(row => row.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `TheSource_POS_Report_${todayStr()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Monthly report CSV downloaded!');
+        }
+
+        function exportBackupJSON() {
+            const payload = {
+                categories, products, consignmentSales, supplierPayments,
+                customers, creditSales, salesHistory, totalTransactions
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `TheSource_POS_Backup_${todayStr()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Full backup JSON downloaded!');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+                toast.classList.remove('opacity-100');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
