@@ -477,26 +477,29 @@
         </div>
     </div>
 
-    <!-- Add Product Modal -->
+    <!-- Add / Edit Product Modal -->
     <div id="product-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
             <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-gray-900">Add New Product</h3>
+                <h3 class="text-lg font-bold text-gray-900" id="product-modal-title">Add New Product</h3>
                 <button onclick="closeProductModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <form onsubmit="saveNewProduct(event)" class="space-y-4">
+            <form onsubmit="saveProduct(event)" class="space-y-4">
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Product Name</label>
                     <input type="text" id="prod-name" required placeholder="e.g., Iced Matcha Latte"
                         class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Category (select or type new)</label>
-                    <input list="category-list" id="prod-category" required placeholder="e.g., Beverages or type a new one"
-                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                    <datalist id="category-list"></datalist>
+                <div class="space-y-2">
+                    <label class="block text-xs font-semibold text-gray-700">Category</label>
+                    <select id="prod-category-select" onchange="toggleNewCategoryInput()" required
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer">
+                        <!-- Dynamically populated -->
+                    </select>
+                    <input type="text" id="prod-category-new" placeholder="Enter new category name..."
+                        class="hidden w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -540,7 +543,7 @@
                 </div>
                 <div class="pt-2 flex gap-2 justify-end">
                     <button type="button" onclick="closeProductModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Save Product</button>
+                    <button type="submit" id="product-modal-save-btn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Save Product</button>
                 </div>
             </form>
         </div>
@@ -683,8 +686,8 @@
         // Helper for today's date in YYYY-MM-DD
         const todayStr = () => new Date().toISOString().split('T')[0];
 
-        // Custom Categories list (user can add more)
-        let categories = ["Beverages", "Apparel", "Accessories"];
+        // Custom Categories list (starts empty — only shows categories you add)
+        let categories = [];
 
         // Clean Install — No preloaded sample data
         let products = [];
@@ -942,7 +945,7 @@
 
         function resetAllData() {
             localStorage.removeItem(STORAGE_KEY);
-            categories = ["Beverages", "Apparel", "Accessories"];
+            categories = [];
             products = [];
             consignmentSales = [];
             supplierPayments = [];
@@ -956,10 +959,8 @@
             showToast('Store cleared! You can now add your own products.');
         }
 
-        // Initialize Icons & Render
+        // Initialize Icons & Render (always shows PIN lock screen on load)
         window.onload = () => {
-            // Ensure no old PIN stays persisted across reopens
-            localStorage.removeItem(SYNC_PIN_KEY);
             loadData();
             lucide.createIcons();
             const now = new Date();
@@ -968,9 +969,11 @@
             document.getElementById('prod-restock').value = todayStr();
             document.getElementById('pay-date').value = todayStr();
             renderAllViews();
-
-            // Always show PIN Lock Screen on open/reopen
-            lockApp();
+            setSyncIndicator('idle', 'Locked');
+            setTimeout(() => {
+                const input = document.getElementById('pin-lock-input');
+                if (input) input.focus();
+            }, 100);
         };
 
         // Tab Switching
@@ -988,10 +991,24 @@
             lucide.createIcons();
         }
 
-        // Render Dynamic Category Buttons & Datalist
+        // Helper to build the visible category list strictly from actual products + added categories
+        function getActiveCategories() {
+            const fromProducts = products.map(p => (p.category || '').trim()).filter(Boolean);
+            return [...new Set(fromProducts)];
+        }
+
+        // Render Dynamic Category Buttons & Dropdown
         function renderCategoryFilters() {
+            const activeCats = getActiveCategories();
+            categories = activeCats;
+
+            // Reset filter if current category was removed
+            if (activeCategory !== 'All' && !activeCats.includes(activeCategory)) {
+                activeCategory = 'All';
+            }
+
             const container = document.getElementById('category-filters');
-            const allCats = ['All', ...categories];
+            const allCats = ['All', ...activeCats];
             container.innerHTML = allCats.map(cat => `
                 <button onclick="setCategory('${cat.replace(/'/g, "\\'")}')" 
                     class="cat-btn px-4 py-2 rounded-xl text-sm whitespace-nowrap ${activeCategory === cat ? 'font-semibold bg-gray-900 text-white' : 'font-medium bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}">
@@ -999,14 +1016,60 @@
                 </button>
             `).join('');
 
-            const datalist = document.getElementById('category-list');
-            datalist.innerHTML = categories.map(cat => `<option value="${cat}">`).join('');
+            populateCategoryDropdown();
+        }
+
+        function populateCategoryDropdown(selectedCat = '') {
+            const select = document.getElementById('prod-category-select');
+            const newInput = document.getElementById('prod-category-new');
+            if (!select || !newInput) return;
+
+            const activeCats = getActiveCategories();
+            if (activeCats.length === 0) {
+                select.innerHTML = `<option value="__NEW__">+ Add new category...</option>`;
+                select.value = '__NEW__';
+                newInput.classList.remove('hidden');
+                newInput.required = true;
+            } else {
+                select.innerHTML = activeCats.map(cat => `<option value="${cat.replace(/"/g, '&quot;')}">${cat}</option>`).join('') +
+                    `<option value="__NEW__">+ Add new category...</option>`;
+                if (selectedCat && activeCats.includes(selectedCat)) {
+                    select.value = selectedCat;
+                    newInput.classList.add('hidden');
+                    newInput.required = false;
+                } else {
+                    select.value = activeCats[0];
+                    newInput.classList.add('hidden');
+                    newInput.required = false;
+                }
+            }
+        }
+
+        function toggleNewCategoryInput() {
+            const select = document.getElementById('prod-category-select');
+            const newInput = document.getElementById('prod-category-new');
+            const isNew = select.value === '__NEW__';
+            newInput.classList.toggle('hidden', !isNew);
+            newInput.required = isNew;
+            if (isNew) {
+                newInput.value = '';
+                newInput.focus();
+            }
         }
 
         function setCategory(cat) {
             activeCategory = cat;
             renderCategoryFilters();
             renderPOSGrid();
+        }
+
+        // Safely get up to 2 display characters/emojis (prevents broken emoji icons)
+        function getProductBadgeText(name) {
+            const words = (name || '').trim().split(/\s+/).filter(w => w && w !== '-');
+            if (words.length === 0) return 'PR';
+            const firstChars = Array.from(words[0]);
+            if (words.length === 1) return firstChars.slice(0, 2).join('').toUpperCase();
+            return (firstChars[0] + Array.from(words[1])[0]).toUpperCase();
         }
 
         // Render POS Product Grid
@@ -1019,7 +1082,7 @@
             );
 
             grid.innerHTML = filtered.map(p => {
-                const initials = p.name.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+                const initials = getProductBadgeText(p.name);
                 const outOfStock = p.stock <= 0;
                 return `
                     <button onclick="addToCart(${p.id})" ${outOfStock ? 'disabled' : ''} 
@@ -1289,6 +1352,7 @@
                         <td class="px-5 py-3.5 whitespace-nowrap">${statusBadge}</td>
                         <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
                             <button onclick="restockItem(${p.id})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">+5 Stock</button>
+                            <button onclick="openEditProductModal(${p.id})" class="text-xs font-semibold text-gray-700 hover:text-gray-900 px-2.5 py-1 rounded-lg hover:bg-gray-100 transition" title="Edit Product">Edit</button>
                             <button onclick="openDeleteProductModal(${p.id})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2 py-1 rounded-lg hover:bg-red-50 transition" title="Delete Product">Delete</button>
                         </td>
                     </tr>
@@ -1413,10 +1477,10 @@
         let consignmentToDeleteId = null;
 
         function openDeleteConsignmentModal(id) {
-            const item = consignmentSales.find(c => c.id === id);
-            if (!item) return;
+            const c = consignmentSales.find(item => item.id === id);
+            if (!c) return;
             consignmentToDeleteId = id;
-            document.getElementById('delete-consignment-name').innerText = `"${item.productName} (x${item.qty})"`;
+            document.getElementById('delete-consignment-name').innerText = `"${c.productName} (x${c.qty})"`;
             const modal = document.getElementById('delete-consignment-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1432,13 +1496,13 @@
 
         function confirmDeleteConsignment() {
             if (consignmentToDeleteId === null) return;
-            const target = consignmentSales.find(c => c.id === consignmentToDeleteId);
-            const targetLabel = target ? `${target.productName} (x${target.qty})` : 'Entry';
-            consignmentSales = consignmentSales.filter(c => c.id !== consignmentToDeleteId);
+            const target = consignmentSales.find(item => item.id === consignmentToDeleteId);
+            const targetName = target ? `${target.productName} (x${target.qty})` : 'Entry';
+            consignmentSales = consignmentSales.filter(item => item.id !== consignmentToDeleteId);
             closeDeleteConsignmentModal();
             renderSuppliers();
             saveData();
-            showToast(`Deleted "${targetLabel}" from consignment log.`);
+            showToast(`Deleted "${targetName}" from consignment records.`);
         }
 
         // Render Reports
@@ -1469,26 +1533,67 @@
             }).join('');
         }
 
-        // Modal Handlers
+        // Modal Handlers (Add & Edit Product)
+        let editingProductId = null;
+
         function toggleSupplierField() {
             const checked = document.getElementById('prod-consignment').checked;
             document.getElementById('supplier-field-wrap').classList.toggle('hidden', !checked);
         }
         function openProductModal() {
+            editingProductId = null;
+            document.getElementById('product-modal-title').innerText = 'Add New Product';
+            document.getElementById('product-modal-save-btn').innerText = 'Save Product';
+            document.getElementById('prod-name').value = '';
+            document.getElementById('prod-price').value = '';
+            document.getElementById('prod-cogs').value = '';
+            document.getElementById('prod-stock').value = '';
+            document.getElementById('prod-reorder').value = '5';
             document.getElementById('prod-restock').value = todayStr();
             document.getElementById('prod-consignment').checked = false;
+            document.getElementById('prod-supplier').value = '';
             document.getElementById('supplier-field-wrap').classList.add('hidden');
+            populateCategoryDropdown();
+            document.getElementById('product-modal').classList.remove('hidden');
+            document.getElementById('product-modal').classList.add('flex');
+        }
+        function openEditProductModal(id) {
+            const p = products.find(item => item.id === id);
+            if (!p) return;
+            editingProductId = id;
+            document.getElementById('product-modal-title').innerText = 'Edit Product';
+            document.getElementById('product-modal-save-btn').innerText = 'Save Changes';
+            document.getElementById('prod-name').value = p.name;
+            document.getElementById('prod-price').value = p.price;
+            document.getElementById('prod-cogs').value = p.cogs ?? 0;
+            document.getElementById('prod-stock').value = p.stock;
+            document.getElementById('prod-reorder').value = p.reorderAt ?? 5;
+            document.getElementById('prod-restock').value = p.lastRestock || todayStr();
+            document.getElementById('prod-consignment').checked = !!p.isConsignment;
+            document.getElementById('prod-supplier').value = p.supplier || '';
+            document.getElementById('supplier-field-wrap').classList.toggle('hidden', !p.isConsignment);
+            populateCategoryDropdown(p.category);
             document.getElementById('product-modal').classList.remove('hidden');
             document.getElementById('product-modal').classList.add('flex');
         }
         function closeProductModal() {
+            editingProductId = null;
             document.getElementById('product-modal').classList.add('hidden');
             document.getElementById('product-modal').classList.remove('flex');
         }
-        function saveNewProduct(e) {
+        function saveProduct(e) {
             e.preventDefault();
             const name = document.getElementById('prod-name').value.trim();
-            const category = document.getElementById('prod-category').value.trim();
+            const catSelect = document.getElementById('prod-category-select').value;
+            const category = (catSelect === '__NEW__'
+                ? document.getElementById('prod-category-new').value.trim()
+                : catSelect);
+
+            if (!category) {
+                showToast('Please enter a category name.');
+                return;
+            }
+
             const price = parseFloat(document.getElementById('prod-price').value);
             const cogs = parseFloat(document.getElementById('prod-cogs').value);
             const stock = parseInt(document.getElementById('prod-stock').value);
@@ -1497,9 +1602,25 @@
             const isConsignment = document.getElementById('prod-consignment').checked;
             const supplier = isConsignment ? document.getElementById('prod-supplier').value.trim() : '';
 
-            if (category && !categories.includes(category)) {
-                categories.push(category);
-                renderCategoryFilters();
+            if (editingProductId !== null) {
+                const existing = products.find(p => p.id === editingProductId);
+                if (existing) {
+                    existing.name = name;
+                    existing.category = category;
+                    existing.price = price;
+                    existing.cogs = cogs;
+                    existing.stock = stock;
+                    existing.reorderAt = reorderAt;
+                    existing.lastRestock = lastRestock;
+                    existing.isConsignment = isConsignment;
+                    existing.supplier = supplier;
+                }
+                closeProductModal();
+                e.target.reset();
+                renderAllViews();
+                saveData();
+                showToast(`Updated "${name}"!`);
+                return;
             }
 
             const colors = ["bg-blue-100 text-blue-800", "bg-emerald-100 text-emerald-800", "bg-amber-100 text-amber-800", "bg-purple-100 text-purple-800"];
@@ -1508,8 +1629,7 @@
             products.push({ id: Date.now(), name, category, price, cogs, stock, reorderAt, lastRestock, isConsignment, supplier, color });
             closeProductModal();
             e.target.reset();
-            renderPOSGrid();
-            renderInventory();
+            renderAllViews();
             saveData();
             showToast(`Added "${name}" to inventory!`);
         }
