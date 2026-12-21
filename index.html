@@ -75,10 +75,19 @@
             </button>
         </nav>
 
-        <!-- Right Status / Date -->
-        <div class="flex items-center space-x-3 text-right">
+        <!-- Right Status / Cloud Sync Button -->
+        <div class="flex items-center space-x-2 sm:space-x-3 text-right">
+            <button onclick="openSyncModal()" id="sync-btn" class="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 transition flex items-center gap-1.5 text-xs font-semibold text-gray-700" title="Cloud Sync Settings">
+                <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span id="sync-label" class="hidden sm:inline">Set PIN</span>
+                <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="lockApp()" class="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 transition flex items-center gap-1 text-xs font-semibold text-gray-700" title="Lock POS">
+                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Lock</span>
+            </button>
             <div class="hidden md:block">
-                <p class="text-xs font-semibold text-gray-800" id="current-date">Dec 20, 2026</p>
+                <p class="text-xs font-semibold text-gray-800" id="current-date">Dec 21, 2026</p>
                 <p class="text-[11px] text-emerald-600 font-medium flex items-center justify-end gap-1">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Online
                 </p>
@@ -322,7 +331,6 @@
                             <thead>
                                 <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                     <th class="px-5 py-3.5">Item</th>
-                                    <th class="px-5 py-3.5">Supplier</th>
                                     <th class="px-5 py-3.5">Date Sold</th>
                                     <th class="px-5 py-3.5 text-center">Qty</th>
                                     <th class="px-5 py-3.5 text-right">Amount Owed (COGS)</th>
@@ -369,6 +377,9 @@
                         <p class="text-sm text-gray-500">Summary of items sold and total revenue for <span id="report-month-label">this month</span>.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                        <button onclick="openSyncModal()" class="px-4 py-2.5 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="cloud" class="w-4 h-4"></i> Cloud Sync
+                        </button>
                         <button onclick="exportBackupJSON()" class="px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition">
                             <i data-lucide="save" class="w-4 h-4"></i> Backup Data
                         </button>
@@ -430,6 +441,41 @@
         </section>
 
     </main>
+
+    <!-- Cloud Sync Settings Modal -->
+    <div id="sync-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <i data-lucide="cloud" class="w-5 h-5 text-blue-600"></i> Google Sheets Cloud Sync
+                </h3>
+                <button onclick="closeSyncModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-gray-500">Connect your deployed Google Apps Script URL and secret PIN to sync data across your phone and laptop.</p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Apps Script Web App URL</label>
+                    <input type="url" id="sync-url-input" placeholder="https://script.google.com/macros/s/.../exec"
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Secret PIN (matches SECRET_PIN in Code.gs)</label>
+                    <input type="password" id="sync-pin-input" placeholder="Enter your PIN (e.g., 1234)"
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <p id="sync-last-status" class="text-[11px] text-gray-500">Not synced yet.</p>
+            </div>
+            <div class="pt-2 flex flex-wrap gap-2 justify-between">
+                <div class="flex gap-2">
+                    <button type="button" onclick="pullFromCloud(true)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-800">Pull Data</button>
+                    <button type="button" onclick="pushToCloud(true)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200">Push Data</button>
+                </div>
+                <button type="button" onclick="saveSyncSettings()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Save & Sync</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Add Product Modal -->
     <div id="product-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
@@ -571,9 +617,66 @@
     </div>
 
     <!-- Custom Toast Notification (No alert() used) -->
+    <!-- Delete Product Confirmation Modal -->
+    <div id="delete-product-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900">Delete Product</h3>
+                <button onclick="closeDeleteProductModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-sm text-gray-600">Are you sure you want to delete <span id="delete-product-name" class="font-semibold text-gray-900"></span>? This removes it from your inventory and checkout grid.</p>
+            <div class="pt-2 flex gap-2 justify-end">
+                <button type="button" onclick="closeDeleteProductModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                <button type="button" onclick="confirmDeleteProduct()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Consignment Entry Confirmation Modal -->
+    <div id="delete-consignment-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900">Delete Consignment Entry</h3>
+                <button onclick="closeDeleteConsignmentModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-sm text-gray-600">Are you sure you want to delete <span id="delete-consignment-name" class="font-semibold text-gray-900"></span> from Consignment Items Sold?</p>
+            <div class="pt-2 flex gap-2 justify-end">
+                <button type="button" onclick="closeDeleteConsignmentModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                <button type="button" onclick="confirmDeleteConsignment()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Delete</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 z-50">
         <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
         <span id="toast-msg">Action completed</span>
+    </div>
+
+    <!-- Full-Screen PIN Lock Screen (Appears on every reopen) -->
+    <div id="pin-lock-screen" class="fixed inset-0 bg-gray-900/95 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 sm:p-8 shadow-2xl space-y-5 text-center">
+            <div class="w-12 h-12 bg-black text-white rounded-xl flex items-center justify-center font-bold text-xl tracking-tight mx-auto">
+                TS
+            </div>
+            <div>
+                <h2 class="text-xl font-bold text-gray-900">TheSource POS</h2>
+                <p class="text-xs text-gray-500 mt-1" id="pin-lock-subtitle">Enter your PIN to unlock and sync your store.</p>
+            </div>
+            <form onsubmit="unlockWithPin(event)" class="space-y-4">
+                <input type="password" id="pin-lock-input" inputmode="numeric" required placeholder="Enter PIN"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-xl text-center text-lg font-bold tracking-widest focus:ring-2 focus:ring-blue-500 outline-none">
+                <p id="pin-lock-error" class="text-xs text-red-600 font-medium hidden"></p>
+                <button type="submit" id="pin-lock-btn"
+                    class="w-full py-3 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 transition shadow-sm">
+                    Unlock POS
+                </button>
+            </form>
+            <p class="text-[11px] text-gray-400">First time? Enter your Google Apps Script <span class="font-semibold">SECRET_PIN</span>.</p>
+        </div>
     </div>
 
     <script>
@@ -583,70 +686,84 @@
         // Custom Categories list (user can add more)
         let categories = ["Beverages", "Apparel", "Accessories"];
 
-        // Sample Initial Data for the Design Prototype (with COGS, Last Restock Date, Reorder Threshold & Consignment)
-        let products = [
-            { id: 1, name: "Signature Cold Brew", category: "Beverages", price: 140, cogs: 55, stock: 24, reorderAt: 5, lastRestock: "2026-12-18", isConsignment: false, supplier: "", color: "bg-amber-100 text-amber-800" },
-            { id: 2, name: "Iced Matcha Latte", category: "Beverages", price: 165, cogs: 70, stock: 18, reorderAt: 5, lastRestock: "2026-12-19", isConsignment: false, supplier: "", color: "bg-emerald-100 text-emerald-800" },
-            { id: 3, name: "TheSource Classic Tee", category: "Apparel", price: 550, cogs: 260, stock: 12, reorderAt: 5, lastRestock: "2026-12-10", isConsignment: true, supplier: "PrintCraft Studio", color: "bg-blue-100 text-blue-800" },
-            { id: 4, name: "Canvas Tote Bag", category: "Accessories", price: 320, cogs: 140, stock: 8, reorderAt: 4, lastRestock: "2026-12-12", isConsignment: true, supplier: "Iloilo Weave Co.", color: "bg-purple-100 text-purple-800" },
-            { id: 5, name: "Minimalist Cap", category: "Apparel", price: 450, cogs: 190, stock: 4, reorderAt: 5, lastRestock: "2026-11-28", isConsignment: true, supplier: "PrintCraft Studio", color: "bg-rose-100 text-rose-800" },
-            { id: 6, name: "Stainless Tumbler", category: "Accessories", price: 680, cogs: 320, stock: 15, reorderAt: 5, lastRestock: "2026-12-15", isConsignment: false, supplier: "", color: "bg-slate-200 text-slate-800" },
-            { id: 7, name: "Caramel Macchiato", category: "Beverages", price: 155, cogs: 60, stock: 20, reorderAt: 6, lastRestock: "2026-12-19", isConsignment: false, supplier: "", color: "bg-orange-100 text-orange-800" },
-            { id: 8, name: "Sticker Pack", category: "Accessories", price: 100, cogs: 25, stock: 40, reorderAt: 10, lastRestock: "2026-12-05", isConsignment: true, supplier: "Ink & Paper PH", color: "bg-cyan-100 text-cyan-800" }
-        ];
-
-        // Sample Consignment Items Sold (Tracks Unpaid vs Paid)
-        let consignmentSales = [
-            { id: 101, productId: 3, productName: "TheSource Classic Tee", supplier: "PrintCraft Studio", qty: 2, amountOwed: 520, dateSold: "2026-12-15", paid: false },
-            { id: 102, productId: 4, productName: "Canvas Tote Bag", supplier: "Iloilo Weave Co.", qty: 3, amountOwed: 420, dateSold: "2026-12-14", paid: true }
-        ];
-
-        // Sample Supplier Payment History
-        let supplierPayments = [
-            { id: 201, date: "2026-12-16", amount: 420, note: "Consignment payout: Canvas Tote Bag (x3)" }
-        ];
-
-        // Sample Customers
-        let customers = [
-            { id: 1, name: "Juan Dela Cruz", phone: "0917-555-0142", orders: 4, spent: 1620, lastOrder: "2026-12-10", creditBalance: 550 },
-            { id: 2, name: "Anna Reyes", phone: "0928-555-0199", orders: 2, spent: 870, lastOrder: "2026-12-18", creditBalance: 0 }
-        ];
-
-        // Sample Customer Credit Purchases (Pay Later)
-        let creditSales = [
-            { id: 301, customerId: 1, customerName: "Juan Dela Cruz", date: "2026-12-10", amount: 550, paid: false }
-        ];
-
-        // Sample Monthly Sales Records (with COGS total)
-        let salesHistory = [
-            { productId: 1, qty: 12, total: 1680, cogsTotal: 660 },
-            { productId: 3, qty: 4, total: 2200, cogsTotal: 1040 },
-            { productId: 2, qty: 9, total: 1485, cogsTotal: 630 },
-            { productId: 4, qty: 5, total: 1600, cogsTotal: 700 }
-        ];
-        let totalTransactions = 14;
+        // Clean Install — No preloaded sample data
+        let products = [];
+        let consignmentSales = [];
+        let supplierPayments = [];
+        let customers = [];
+        let creditSales = [];
+        let salesHistory = [];
+        let totalTransactions = 0;
 
         let cart = [];
         let activeCategory = 'All';
 
-        // ---- Persistent Storage (localStorage) ----
-        const STORAGE_KEY = 'thesource_pos_data_v1';
+        // ---- Persistent Storage (localStorage) + Google Apps Script Cloud Sync ----
+        const STORAGE_KEY = 'thesource_pos_data_v2';
+        const SYNC_URL_KEY = 'thesource_pos_sync_url';
+        const SYNC_PIN_KEY = 'thesource_pos_sync_pin';
+        const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzUQaiHdwM7hwDWYkRmHu1HfKfcbpm5W9jQiOLxmUSl8M7jYAWcC2GPSljWic-Evqjwpw/exec';
+
+        // Session-only PIN (never saved to localStorage so it asks every time you reopen)
+        let sessionPin = '';
+
+        function getSyncConfig() {
+            return {
+                url: localStorage.getItem(SYNC_URL_KEY) || DEFAULT_SYNC_URL,
+                pin: sessionPin
+            };
+        }
+
+        function setSyncIndicator(state, text) {
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-label');
+            const statusEl = document.getElementById('sync-last-status');
+            if (!dot || !label) return;
+            dot.className = 'w-2 h-2 rounded-full ' + (
+                state === 'synced' ? 'bg-emerald-500' :
+                state === 'syncing' ? 'bg-blue-500 animate-pulse' :
+                state === 'error' ? 'bg-red-500' :
+                'bg-amber-400'
+            );
+            label.innerText = text;
+            if (statusEl) statusEl.innerText = text;
+        }
+
+        function getPayload() {
+            return {
+                categories,
+                products,
+                consignmentSales,
+                supplierPayments,
+                customers,
+                creditSales,
+                salesHistory,
+                totalTransactions
+            };
+        }
+
+        function applyPayload(data) {
+            if (!data) return;
+            if (Array.isArray(data.categories)) categories = data.categories;
+            if (Array.isArray(data.products)) products = data.products;
+            if (Array.isArray(data.consignmentSales)) consignmentSales = data.consignmentSales;
+            if (Array.isArray(data.supplierPayments)) supplierPayments = data.supplierPayments;
+            if (Array.isArray(data.customers)) customers = data.customers;
+            if (Array.isArray(data.creditSales)) creditSales = data.creditSales;
+            if (Array.isArray(data.salesHistory)) salesHistory = data.salesHistory;
+            if (typeof data.totalTransactions === 'number') totalTransactions = data.totalTransactions;
+        }
 
         function saveData() {
             try {
-                const payload = {
-                    categories,
-                    products,
-                    consignmentSales,
-                    supplierPayments,
-                    customers,
-                    creditSales,
-                    salesHistory,
-                    totalTransactions
-                };
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(getPayload()));
             } catch (err) {
                 console.error('Failed to save to localStorage:', err);
+            }
+            // Auto-push to Google Sheets if PIN is configured
+            const { url, pin } = getSyncConfig();
+            if (url && pin) {
+                pushToCloud(false);
             }
         }
 
@@ -654,18 +771,173 @@
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (!raw) return;
-                const data = JSON.parse(raw);
-                if (Array.isArray(data.categories)) categories = data.categories;
-                if (Array.isArray(data.products)) products = data.products;
-                if (Array.isArray(data.consignmentSales)) consignmentSales = data.consignmentSales;
-                if (Array.isArray(data.supplierPayments)) supplierPayments = data.supplierPayments;
-                if (Array.isArray(data.customers)) customers = data.customers;
-                if (Array.isArray(data.creditSales)) creditSales = data.creditSales;
-                if (Array.isArray(data.salesHistory)) salesHistory = data.salesHistory;
-                if (typeof data.totalTransactions === 'number') totalTransactions = data.totalTransactions;
+                applyPayload(JSON.parse(raw));
             } catch (err) {
                 console.error('Failed to load from localStorage:', err);
             }
+        }
+
+        async function pushToCloud(showMessage = false) {
+            const { url, pin } = getSyncConfig();
+            if (!url || !pin) {
+                setSyncIndicator('idle', 'Set PIN');
+                if (showMessage) showToast('Enter your Apps Script URL and PIN first.');
+                return;
+            }
+            setSyncIndicator('syncing', 'Syncing...');
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ pin, data: getPayload() })
+                });
+                const json = await res.json();
+                if (json && json.ok) {
+                    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    setSyncIndicator('synced', `Synced ${t}`);
+                    if (showMessage) showToast('Pushed latest data to Google Sheets!');
+                } else {
+                    setSyncIndicator('error', json?.error || 'Sync failed');
+                    if (showMessage) showToast('Sync failed: ' + (json?.error || 'Invalid PIN'));
+                }
+            } catch (err) {
+                console.error('Cloud push failed:', err);
+                setSyncIndicator('error', 'Sync error');
+                if (showMessage) showToast('Could not reach Google Sheets.');
+            }
+        }
+
+        async function pullFromCloud(showMessage = false) {
+            const { url, pin } = getSyncConfig();
+            if (!url || !pin) {
+                setSyncIndicator('idle', 'Set PIN');
+                if (showMessage) showToast('Enter your Apps Script URL and PIN first.');
+                return;
+            }
+            setSyncIndicator('syncing', 'Loading...');
+            try {
+                const sep = url.includes('?') ? '&' : '?';
+                const res = await fetch(`${url}${sep}pin=${encodeURIComponent(pin)}`, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+                const json = await res.json();
+                if (json && json.ok) {
+                    if (json.data) {
+                        applyPayload(json.data);
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(getPayload()));
+                        renderAllViews();
+                    }
+                    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    setSyncIndicator('synced', `Synced ${t}`);
+                    if (showMessage) showToast(json.data ? 'Pulled latest data from Google Sheets!' : 'Cloud sheet is empty—push your data to start.');
+                } else {
+                    setSyncIndicator('error', json?.error || 'Invalid PIN');
+                    if (showMessage) showToast('Pull failed: ' + (json?.error || 'Invalid PIN'));
+                }
+            } catch (err) {
+                console.error('Cloud pull failed:', err);
+                setSyncIndicator('error', 'Sync error');
+                if (showMessage) showToast('Could not reach Google Sheets.');
+            }
+        }
+
+        function openSyncModal() {
+            const { url, pin } = getSyncConfig();
+            document.getElementById('sync-url-input').value = url;
+            document.getElementById('sync-pin-input').value = pin;
+            document.getElementById('sync-modal').classList.remove('hidden');
+            document.getElementById('sync-modal').classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeSyncModal() {
+            document.getElementById('sync-modal').classList.add('hidden');
+            document.getElementById('sync-modal').classList.remove('flex');
+        }
+
+        async function saveSyncSettings() {
+            const url = document.getElementById('sync-url-input').value.trim();
+            const pin = document.getElementById('sync-pin-input').value.trim();
+            localStorage.setItem(SYNC_URL_KEY, url);
+            localStorage.removeItem(SYNC_PIN_KEY);
+            sessionPin = pin;
+            closeSyncModal();
+            if (url && pin) {
+                await pullFromCloud(true);
+            } else {
+                setSyncIndicator('idle', 'Set PIN');
+            }
+        }
+
+        function lockApp() {
+            sessionPin = '';
+            localStorage.removeItem(SYNC_PIN_KEY);
+            setSyncIndicator('idle', 'Locked');
+            document.getElementById('pin-lock-input').value = '';
+            document.getElementById('pin-lock-error').classList.add('hidden');
+            document.getElementById('pin-lock-screen').classList.remove('hidden');
+            document.getElementById('pin-lock-screen').classList.add('flex');
+            setTimeout(() => document.getElementById('pin-lock-input').focus(), 100);
+        }
+
+        async function unlockWithPin(e) {
+            e.preventDefault();
+            const input = document.getElementById('pin-lock-input');
+            const errEl = document.getElementById('pin-lock-error');
+            const btn = document.getElementById('pin-lock-btn');
+            const pin = input.value.trim();
+            if (!pin) return;
+
+            errEl.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerText = 'Checking PIN...';
+
+            const url = localStorage.getItem(SYNC_URL_KEY) || DEFAULT_SYNC_URL;
+            try {
+                const sep = url.includes('?') ? '&' : '?';
+                const res = await fetch(`${url}${sep}pin=${encodeURIComponent(pin)}`);
+                const json = await res.json();
+                if (json && json.ok) {
+                    sessionPin = pin;
+                    localStorage.removeItem(SYNC_PIN_KEY);
+                    if (json.data) {
+                        applyPayload(json.data);
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(getPayload()));
+                        renderAllViews();
+                    }
+                    document.getElementById('pin-lock-screen').classList.add('hidden');
+                    document.getElementById('pin-lock-screen').classList.remove('flex');
+                    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    setSyncIndicator('synced', `Synced ${t}`);
+                    showToast('POS unlocked & synced!');
+                } else {
+                    errEl.innerText = json?.error || 'Invalid PIN. Please try again.';
+                    errEl.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.warn('Google Sheets unreachable from this environment; unlocking offline:', err.message);
+                // Allow offline unlock if Google Sheets is temporarily unreachable (e.g., sandboxed preview)
+                sessionPin = pin;
+                document.getElementById('pin-lock-screen').classList.add('hidden');
+                document.getElementById('pin-lock-screen').classList.remove('flex');
+                setSyncIndicator('error', 'Offline');
+                showToast('Unlocked in offline mode (preview cannot reach Google Sheets).');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Unlock POS';
+            }
+        }
+
+        function renderAllViews() {
+            renderCategoryFilters();
+            renderCustomerOptions();
+            renderCart();
+            renderPOSGrid();
+            renderInventory();
+            renderCustomers();
+            renderSuppliers();
+            renderReports();
         }
 
         function resetAllData() {
@@ -680,19 +952,14 @@
             totalTransactions = 0;
             cart = [];
             saveData();
-            renderCategoryFilters();
-            renderCustomerOptions();
-            renderCart();
-            renderPOSGrid();
-            renderInventory();
-            renderCustomers();
-            renderSuppliers();
-            renderReports();
+            renderAllViews();
             showToast('Store cleared! You can now add your own products.');
         }
 
         // Initialize Icons & Render
         window.onload = () => {
+            // Ensure no old PIN stays persisted across reopens
+            localStorage.removeItem(SYNC_PIN_KEY);
             loadData();
             lucide.createIcons();
             const now = new Date();
@@ -700,13 +967,10 @@
             document.getElementById('report-month-label').innerText = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
             document.getElementById('prod-restock').value = todayStr();
             document.getElementById('pay-date').value = todayStr();
-            renderCategoryFilters();
-            renderCustomerOptions();
-            renderPOSGrid();
-            renderInventory();
-            renderCustomers();
-            renderSuppliers();
-            renderReports();
+            renderAllViews();
+
+            // Always show PIN Lock Screen on open/reopen
+            lockApp();
         };
 
         // Tab Switching
@@ -739,7 +1003,6 @@
             datalist.innerHTML = categories.map(cat => `<option value="${cat}">`).join('');
         }
 
-        // Category Filter
         function setCategory(cat) {
             activeCategory = cat;
             renderCategoryFilters();
@@ -786,7 +1049,7 @@
             const existing = cart.find(item => item.id === productId);
             if (existing) {
                 if (existing.qty >= product.stock) {
-                    showToast(`Only ${product.stock} in stock!`, true);
+                    showToast(`Only ${product.stock} in stock!`);
                     return;
                 }
                 existing.qty++;
@@ -804,7 +1067,7 @@
             item.qty += delta;
             if (item.qty > product.stock) {
                 item.qty = product.stock;
-                showToast(`Max stock reached (${product.stock})`, true);
+                showToast(`Max stock reached (${product.stock})`);
             }
             if (item.qty <= 0) {
                 cart = cart.filter(i => i.id !== productId);
@@ -867,13 +1130,11 @@
             }
 
             cart.forEach(item => {
-                // Deduct inventory
                 const prod = products.find(p => p.id === item.id);
                 if (prod) prod.stock -= item.qty;
 
                 const lineCogs = (item.cogs || 0) * item.qty;
 
-                // Track sold consignment item as Unpaid
                 if (prod && prod.isConsignment) {
                     consignmentSales.unshift({
                         id: Date.now() + Math.floor(Math.random() * 1000),
@@ -887,7 +1148,6 @@
                     });
                 }
 
-                // Record in monthly report
                 const existingReport = salesHistory.find(s => s.productId === item.id);
                 if (existingReport) {
                     existingReport.qty += item.qty;
@@ -898,7 +1158,6 @@
                 }
             });
 
-            // Update customer stats if selected
             if (selectedCustomerId) {
                 const cust = customers.find(c => c.id == selectedCustomerId);
                 if (cust) {
@@ -924,17 +1183,13 @@
             cart = [];
             document.getElementById('cart-customer').value = '';
             document.getElementById('payment-method').value = 'Cash';
-            renderCart();
-            renderPOSGrid();
-            renderInventory();
-            renderCustomers();
-            renderSuppliers();
-            renderReports();
+            renderAllViews();
             saveData();
             showToast(paymentMethod === 'Credit'
                 ? `Credit sale saved (₱${saleTotal.toFixed(2)}). Weekly reminder scheduled.`
                 : `Sale recorded via ${paymentMethod}! Inventory & report updated.`);
         }
+
         // Render Customers Table, Credit Reminders & Cart Dropdown
         function renderCustomers() {
             const tbody = document.getElementById('customers-tbody');
@@ -949,7 +1204,6 @@
                 </tr>
             `).join('');
 
-            // Weekly Credit Reminder Banner
             const unpaidCredits = creditSales.filter(c => !c.paid);
             const totalOwed = unpaidCredits.reduce((s, c) => s + c.amount, 0);
             const banner = document.getElementById('credit-reminder-banner');
@@ -961,7 +1215,6 @@
                 banner.classList.add('hidden');
             }
 
-            // Credit Purchases Log
             const creditTbody = document.getElementById('credit-tbody');
             if (creditSales.length === 0) {
                 creditTbody.innerHTML = `<tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">No credit purchases recorded.</td></tr>`;
@@ -1034,12 +1287,45 @@
                         <td class="px-5 py-3.5 font-bold text-gray-900">${p.stock}</td>
                         <td class="px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${p.lastRestock || '—'}</td>
                         <td class="px-5 py-3.5 whitespace-nowrap">${statusBadge}</td>
-                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
                             <button onclick="restockItem(${p.id})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">+5 Stock</button>
+                            <button onclick="openDeleteProductModal(${p.id})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2 py-1 rounded-lg hover:bg-red-50 transition" title="Delete Product">Delete</button>
                         </td>
                     </tr>
                 `;
             }).join('');
+        }
+
+        let productToDeleteId = null;
+
+        function openDeleteProductModal(id) {
+            const p = products.find(item => item.id === id);
+            if (!p) return;
+            productToDeleteId = id;
+            document.getElementById('delete-product-name').innerText = `"${p.name}"`;
+            const modal = document.getElementById('delete-product-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeDeleteProductModal() {
+            productToDeleteId = null;
+            const modal = document.getElementById('delete-product-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDeleteProduct() {
+            if (productToDeleteId === null) return;
+            const target = products.find(item => item.id === productToDeleteId);
+            const targetName = target ? target.name : 'Product';
+            products = products.filter(item => item.id !== productToDeleteId);
+            cart = cart.filter(item => item.id !== productToDeleteId);
+            closeDeleteProductModal();
+            renderAllViews();
+            saveData();
+            showToast(`Deleted "${targetName}" from inventory.`);
         }
 
         function restockItem(id) {
@@ -1070,12 +1356,11 @@
 
             const consTbody = document.getElementById('consignment-tbody');
             if (consignmentSales.length === 0) {
-                consTbody.innerHTML = `<tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">No consignment items sold yet.</td></tr>`;
+                consTbody.innerHTML = `<tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">No consignment items sold yet.</td></tr>`;
             } else {
                 consTbody.innerHTML = consignmentSales.map(c => `
                     <tr class="hover:bg-gray-50 transition">
                         <td class="px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${c.productName}</td>
-                        <td class="px-5 py-3.5 text-gray-600 whitespace-nowrap">${c.supplier}</td>
                         <td class="px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${c.dateSold}</td>
                         <td class="px-5 py-3.5 text-center font-medium text-gray-800">${c.qty}</td>
                         <td class="px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">₱${c.amountOwed.toFixed(2)}</td>
@@ -1085,11 +1370,12 @@
                                 : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700">Unpaid</span>`
                             }
                         </td>
-                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
                             ${!c.paid
                                 ? `<button onclick="markConsignmentPaid(${c.id})" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-50 transition">Mark Paid</button>`
                                 : `<span class="text-xs text-gray-400">Settled</span>`
                             }
+                            <button onclick="openDeleteConsignmentModal(${c.id})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2 py-1 rounded-lg hover:bg-red-50 transition" title="Delete Entry">Delete</button>
                         </td>
                     </tr>
                 `).join('');
@@ -1122,6 +1408,37 @@
             renderSuppliers();
             saveData();
             showToast(`Marked paid & logged ₱${item.amountOwed.toFixed(2)} for ${item.productName}!`);
+        }
+
+        let consignmentToDeleteId = null;
+
+        function openDeleteConsignmentModal(id) {
+            const item = consignmentSales.find(c => c.id === id);
+            if (!item) return;
+            consignmentToDeleteId = id;
+            document.getElementById('delete-consignment-name').innerText = `"${item.productName} (x${item.qty})"`;
+            const modal = document.getElementById('delete-consignment-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeDeleteConsignmentModal() {
+            consignmentToDeleteId = null;
+            const modal = document.getElementById('delete-consignment-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDeleteConsignment() {
+            if (consignmentToDeleteId === null) return;
+            const target = consignmentSales.find(c => c.id === consignmentToDeleteId);
+            const targetLabel = target ? `${target.productName} (x${target.qty})` : 'Entry';
+            consignmentSales = consignmentSales.filter(c => c.id !== consignmentToDeleteId);
+            closeDeleteConsignmentModal();
+            renderSuppliers();
+            saveData();
+            showToast(`Deleted "${targetLabel}" from consignment log.`);
         }
 
         // Render Reports
@@ -1180,7 +1497,6 @@
             const isConsignment = document.getElementById('prod-consignment').checked;
             const supplier = isConsignment ? document.getElementById('prod-supplier').value.trim() : '';
 
-            // Save custom category if it's new
             if (category && !categories.includes(category)) {
                 categories.push(category);
                 renderCategoryFilters();
@@ -1292,11 +1608,7 @@
         }
 
         function exportBackupJSON() {
-            const payload = {
-                categories, products, consignmentSales, supplierPayments,
-                customers, creditSales, salesHistory, totalTransactions
-            };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const blob = new Blob([JSON.stringify(getPayload(), null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
