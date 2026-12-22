@@ -214,6 +214,7 @@
                                     <th class="px-4 sm:px-5 py-3.5">Category</th>
                                     <th class="px-4 sm:px-5 py-3.5">COGS</th>
                                     <th class="px-4 sm:px-5 py-3.5">Price</th>
+                                    <th class="px-4 sm:px-5 py-3.5">Margin</th>
                                     <th class="px-4 sm:px-5 py-3.5">Stock</th>
                                     <th class="px-4 sm:px-5 py-3.5">Last Restock</th>
                                     <th class="px-4 sm:px-5 py-3.5">Status</th>
@@ -1667,11 +1668,16 @@
         function renderInventory() {
             const tbody = document.getElementById('inventory-tbody');
             if (products.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" class="px-5 py-8 text-center text-gray-400">No products yet. Click <strong>Add Product</strong> to get started.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" class="px-5 py-8 text-center text-gray-400">No products yet. Click <strong>Add Product</strong> to get started.</td></tr>`;
                 return;
             }
             tbody.innerHTML = products.map((p, idx) => {
                 const threshold = p.reorderAt ?? 5;
+                const priceVal = p.price || 0;
+                const cogsVal = p.cogs || 0;
+                const marginPct = priceVal > 0 ? ((priceVal - cogsVal) / priceVal) * 100 : 0;
+                const marginClass = marginPct > 0 ? 'text-emerald-600' : (marginPct < 0 ? 'text-red-600' : 'text-gray-500');
+
                 let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">In Stock</span>`;
                 if (p.stock === 0) {
                     statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700">Out of Stock</span>`;
@@ -1691,8 +1697,9 @@
                             ${p.isProfitShare ? `<span class="ml-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Partner ₱${(p.shareAmount || 0).toFixed(0)}</span>` : ''}
                         </td>
                         <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">${p.category}</td>
-                        <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">₱${(p.cogs || 0).toFixed(2)}</td>
-                        <td class="px-4 sm:px-5 py-3.5 font-medium text-gray-900 whitespace-nowrap">₱${p.price.toFixed(2)}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">₱${cogsVal.toFixed(2)}</td>
+                        <td class="px-4 sm:px-5 py-3.5 font-medium text-gray-900 whitespace-nowrap">₱${priceVal.toFixed(2)}</td>
+                        <td class="px-4 sm:px-5 py-3.5 font-semibold whitespace-nowrap ${marginClass}">${marginPct.toFixed(1)}%</td>
                         <td class="px-4 sm:px-5 py-3.5 font-bold text-gray-900">${p.stock}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${p.lastRestock || '—'}</td>
                         <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">${statusBadge}</td>
