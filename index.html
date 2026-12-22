@@ -43,6 +43,28 @@
 </head>
 <body class="flex flex-col overflow-hidden">
 
+    <!-- Full-Screen PIN Lock Screen (Shows on every open / mobile shortcut resume) -->
+    <div id="pin-lock-screen" class="fixed inset-0 bg-gray-950/95 backdrop-blur-md z-[100] flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl space-y-5 text-center">
+            <div class="w-12 h-12 bg-black text-white rounded-2xl flex items-center justify-center font-bold text-xl mx-auto tracking-tight">
+                TS
+            </div>
+            <div>
+                <h2 class="text-lg font-bold text-gray-900">TheSource POS</h2>
+                <p id="pin-lock-subtitle" class="text-xs text-gray-500 mt-1">Enter your PIN to unlock the terminal</p>
+            </div>
+            <form onsubmit="unlockWithPin(event)" class="space-y-3">
+                <input type="password" id="pin-lock-input" inputmode="numeric" autocomplete="off" required placeholder="Enter PIN"
+                    class="w-full px-4 py-3 text-center tracking-widest text-lg font-bold border border-gray-300 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none">
+                <p id="pin-lock-error" class="hidden text-xs font-medium text-red-600"></p>
+                <button type="submit" id="pin-lock-btn"
+                    class="w-full py-3 rounded-2xl font-bold text-white bg-blue-600 hover:bg-blue-700 transition shadow-sm text-sm">
+                    Unlock POS
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- Top Navigation Bar (Responsive 2-row on Mobile, 1-row on Desktop) -->
     <header class="bg-white border-b border-gray-200 px-3 sm:px-6 py-2 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shrink-0 z-10">
         <!-- Brand & Right Controls -->
@@ -59,6 +81,9 @@
 
             <!-- Mobile-only Cloud Sync button -->
             <div class="flex sm:hidden items-center gap-2">
+                <button onclick="lockPOS()" class="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 transition flex items-center text-gray-700" title="Lock POS">
+                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                </button>
                 <button onclick="openSyncModal()" class="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 transition flex items-center gap-1.5 text-xs font-semibold text-gray-700" title="Cloud Sync Settings">
                     <span class="sync-dot w-2 h-2 rounded-full bg-amber-400"></span>
                     <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
@@ -92,6 +117,10 @@
 
         <!-- Desktop Right Status / Cloud Sync Button -->
         <div class="hidden sm:flex items-center space-x-3 text-right">
+            <button onclick="lockPOS()" class="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 transition flex items-center gap-1.5 text-xs font-semibold text-gray-700" title="Lock POS">
+                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                <span>Lock</span>
+            </button>
             <button onclick="openSyncModal()" id="sync-btn" class="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 transition flex items-center gap-1.5 text-xs font-semibold text-gray-700" title="Cloud Sync Settings">
                 <span id="sync-dot" class="sync-dot w-2 h-2 rounded-full bg-amber-400"></span>
                 <span id="sync-label">Set PIN</span>
@@ -463,8 +492,9 @@
 
                 <!-- Itemized Monthly Breakdown -->
                 <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
-                    <div class="px-4 sm:px-5 py-4 border-b border-gray-100">
+                    <div class="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                         <h3 class="font-bold text-gray-900">Items Sold Breakdown</h3>
+                        <span class="text-xs text-gray-500">Calculated from paid transactions for selected month</span>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
@@ -806,13 +836,19 @@
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <p class="text-xs text-gray-500">Editing breakdown summary for <span id="sales-item-name" class="font-semibold text-gray-800"></span>.</p>
+            <div>
+                <p class="text-xs text-gray-500">Editing breakdown summary for <span id="sales-item-name" class="font-semibold text-gray-800"></span>.</p>
+                <p class="text-[11px] text-blue-600 font-medium mt-1" id="sales-item-unit-info">Unit Price: ₱0.00 • Unit COGS: ₱0.00</p>
+            </div>
             <form onsubmit="saveSalesItemEdit(event)" class="space-y-4">
                 <input type="hidden" id="sales-item-product-id" value="">
+                <input type="hidden" id="sales-item-unit-price" value="0">
+                <input type="hidden" id="sales-item-unit-cogs" value="0">
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Qty Sold</label>
-                    <input type="number" min="0" id="sales-item-qty" required
+                    <input type="number" min="0" id="sales-item-qty" oninput="recalcSalesItemFields()" required
                         class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <p class="text-[10px] text-gray-400 mt-1">Changing quantity automatically recalculates Total Revenue and Total COGS.</p>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -889,6 +925,11 @@
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Items Summary</label>
                     <input type="text" id="tx-items" placeholder="e.g., 2x Cold Brew"
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Notes</label>
+                    <input type="text" id="tx-notes" placeholder="e.g., VIP discount, bundle deal, promo..."
                         class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
                 <div class="pt-2 flex gap-2 justify-end">
@@ -1020,6 +1061,9 @@
         const SYNC_URL_KEY = 'thesource_pos_sync_url';
         const SYNC_PIN_KEY = 'thesource_pos_sync_pin';
         const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzUQaiHdwM7hwDWYkRmHu1HfKfcbpm5W9jQiOLxmUSl8M7jYAWcC2GPSljWic-Evqjwpw/exec';
+        let sessionPin = '';
+        let isUnlocked = false;
+        let lastHiddenAt = 0;
 
         // Check if a transaction is an unpaid Credit sale
         function isTransactionPending(tx) {
@@ -1062,11 +1106,144 @@
             return parsed;
         }
 
+        // Single source of truth: compute monthly breakdown from paid transactions
+        function computeMonthlyBreakdown(paidTxList) {
+            const map = new Map();
+            paidTxList.forEach(tx => {
+                const txItems = parseTransactionItems(tx);
+                txItems.forEach(item => {
+                    const key = (item.productId !== null && item.productId !== undefined)
+                        ? item.productId
+                        : `name:${(item.name || 'Unknown').toLowerCase()}`;
+                    const prod = (item.productId !== null && item.productId !== undefined)
+                        ? products.find(p => p.id === item.productId)
+                        : products.find(p => p.name.toLowerCase() === (item.name || '').toLowerCase());
+                    const qty = Number(item.qty) || 0;
+                    const lineTotal = item.lineTotal !== undefined ? Number(item.lineTotal) : (Number(item.price) || 0) * qty;
+                    const lineCogs = item.lineCogs !== undefined ? Number(item.lineCogs) : ((prod ? (prod.cogs || 0) : 0) * qty);
+
+                    if (map.has(key)) {
+                        const existing = map.get(key);
+                        existing.qty += qty;
+                        existing.total += lineTotal;
+                        existing.cogsTotal += lineCogs;
+                    } else {
+                        map.set(key, {
+                            productId: item.productId !== null && item.productId !== undefined ? item.productId : (prod ? prod.id : null),
+                            name: prod ? prod.name : (item.name || 'Unknown'),
+                            category: prod ? prod.category : '-',
+                            qty,
+                            total: lineTotal,
+                            cogsTotal: lineCogs
+                        });
+                    }
+                });
+            });
+            return Array.from(map.values());
+        }
+
         function getSyncConfig() {
             return {
                 url: localStorage.getItem(SYNC_URL_KEY) || DEFAULT_SYNC_URL,
-                pin: localStorage.getItem(SYNC_PIN_KEY) || ''
+                pin: sessionPin || localStorage.getItem(SYNC_PIN_KEY) || ''
             };
+        }
+
+        function lockPOS() {
+            isUnlocked = false;
+            sessionPin = '';
+            const screen = document.getElementById('pin-lock-screen');
+            const input = document.getElementById('pin-lock-input');
+            const err = document.getElementById('pin-lock-error');
+            const subtitle = document.getElementById('pin-lock-subtitle');
+            const savedPin = localStorage.getItem(SYNC_PIN_KEY) || '';
+            if (subtitle) {
+                subtitle.innerText = savedPin
+                    ? 'Enter your PIN to unlock the terminal'
+                    : 'Enter your secret PIN (matches Code.gs)';
+            }
+            if (err) {
+                err.classList.add('hidden');
+                err.innerText = '';
+            }
+            if (input) input.value = '';
+            if (screen) {
+                screen.classList.remove('hidden');
+                screen.classList.add('flex');
+            }
+            setTimeout(() => { if (input) input.focus(); }, 100);
+        }
+
+        async function unlockWithPin(e) {
+            e.preventDefault();
+            const input = document.getElementById('pin-lock-input');
+            const err = document.getElementById('pin-lock-error');
+            const btn = document.getElementById('pin-lock-btn');
+            const entered = (input.value || '').trim();
+            if (!entered) return;
+
+            err.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerText = 'Checking...';
+
+            const url = localStorage.getItem(SYNC_URL_KEY) || DEFAULT_SYNC_URL;
+            const savedPin = localStorage.getItem(SYNC_PIN_KEY) || '';
+            let verified = false;
+            let pulledData = null;
+
+            try {
+                const sep = url.includes('?') ? '&' : '?';
+                const res = await fetch(`${url}${sep}pin=${encodeURIComponent(entered)}&t=${Date.now()}`, {
+                    method: 'GET',
+                    redirect: 'follow',
+                    cache: 'no-store'
+                });
+                const json = await res.json();
+                if (json && json.ok) {
+                    verified = true;
+                    pulledData = json.data || null;
+                } else {
+                    err.innerText = (json && json.error) ? json.error : 'Incorrect PIN. Please try again.';
+                    err.classList.remove('hidden');
+                    btn.disabled = false;
+                    btn.innerText = 'Unlock POS';
+                    input.select();
+                    return;
+                }
+            } catch (networkErr) {
+                // Offline or sandboxed preview fallback
+                if (!savedPin || entered === savedPin) {
+                    verified = true;
+                } else {
+                    err.innerText = 'Incorrect PIN (offline mode).';
+                    err.classList.remove('hidden');
+                    btn.disabled = false;
+                    btn.innerText = 'Unlock POS';
+                    input.select();
+                    return;
+                }
+            }
+
+            if (verified) {
+                sessionPin = entered;
+                localStorage.setItem(SYNC_PIN_KEY, entered);
+                isUnlocked = true;
+                document.getElementById('pin-lock-screen').classList.add('hidden');
+                document.getElementById('pin-lock-screen').classList.remove('flex');
+                if (pulledData) {
+                    applyPayload(pulledData);
+                    saveLocalOnly();
+                    renderAllViews();
+                    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    setSyncIndicator('synced', `Pulled ${t}`);
+                } else {
+                    setSyncIndicator('idle', 'Unlocked');
+                }
+                showToast('POS unlocked!');
+            }
+
+            btn.disabled = false;
+            btn.innerText = 'Unlock POS';
         }
 
         function updateSyncLocalCount() {
@@ -1218,7 +1395,6 @@
                         setSyncIndicator('synced', `Pulled ${t}`);
                         if (showMessage) showToast(`Pulled ${transactions.length} transaction(s) from Google Sheets!`);
                     } else {
-                        const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                         setSyncIndicator('synced', `Cloud empty`);
                         if (showMessage) showToast('Google Sheet is empty—click Push Data to save this device.');
                     }
@@ -1325,14 +1501,20 @@
             document.getElementById('prod-restock').value = todayStr();
             document.getElementById('pay-date').value = todayStr();
             renderAllViews();
-
-            const { url, pin } = getSyncConfig();
-            if (url && pin) {
-                pullFromCloud(false);
-            } else {
-                setSyncIndicator('idle', 'Set PIN');
-            }
+            lockPOS();
         };
+
+        // Re-lock whenever the user leaves and returns to the mobile shortcut / app
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                lastHiddenAt = Date.now();
+            } else if (document.visibilityState === 'visible' && isUnlocked) {
+                const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+                if (isMobile || (Date.now() - lastHiddenAt > 3000)) {
+                    lockPOS();
+                }
+            }
+        });
 
         // Tab Switching
         function switchTab(tab) {
@@ -1396,9 +1578,11 @@
             );
 
             if (posSortMode === 'popular') {
+                const paidAll = transactions.filter(t => !isTransactionPending(t));
+                const breakdown = computeMonthlyBreakdown(paidAll);
                 filtered = [...filtered].sort((a, b) => {
-                    const qtyA = (salesHistory.find(s => s.productId === a.id) || {}).qty || 0;
-                    const qtyB = (salesHistory.find(s => s.productId === b.id) || {}).qty || 0;
+                    const qtyA = (breakdown.find(s => s.productId === a.id) || {}).qty || 0;
+                    const qtyB = (breakdown.find(s => s.productId === b.id) || {}).qty || 0;
                     return qtyB - qtyA;
                 });
             }
@@ -1507,7 +1691,6 @@
             const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
             const total = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
 
-            // Mobile-only: show Current Sale, payment method & Charge button only when an item is in the cart
             if (cartSidebar) {
                 if (cart.length === 0) {
                     cartSidebar.classList.add('hidden', 'lg:flex');
@@ -1556,7 +1739,7 @@
             }).join('');
         }
 
-        // Helper to record items into salesHistory (only called for paid sales)
+        // Helper to record items into salesHistory (kept in sync for legacy compatibility)
         function addItemsToSalesHistory(txItems) {
             txItems.forEach(item => {
                 const lineTotal = item.lineTotal !== undefined ? item.lineTotal : (item.price * item.qty);
@@ -1635,7 +1818,6 @@
                 }
             });
 
-            // Only add to salesHistory (Total Revenue) if paid immediately; Credit sales wait until marked paid
             if (!isCredit) {
                 addItemsToSalesHistory(txItems);
             }
@@ -1795,7 +1977,6 @@
             const cust = customers.find(c => c.id === entry.customerId);
             if (cust) cust.creditBalance = Math.max(0, (cust.creditBalance || 0) - entry.amount);
 
-            // Mark linked transaction as paid, update payment method, and include its items in Total Revenue / salesHistory
             const tx = transactions.find(t =>
                 (entry.transactionId && t.id === entry.transactionId) ||
                 (t.paymentMethod === 'Credit' && t.customerId == entry.customerId && t.date === entry.date && Math.abs((t.total || 0) - (entry.amount || 0)) < 0.01)
@@ -1977,7 +2158,7 @@
             renderReports();
         }
 
-        // Render Reports (Total Revenue excludes unpaid Credit purchases until marked paid)
+        // Render Reports (Single Source of Truth: calculated directly from paid transactions for selected month)
         function renderReports() {
             const currentMonth = selectedReportMonth || todayStr().slice(0, 7);
             const [yr, mo] = currentMonth.split('-').map(Number);
@@ -1996,16 +2177,14 @@
             const unpaidCredits = creditSales.filter(c => !c.paid);
             const pendingPaymentTotal = unpaidCredits.reduce((s, c) => s + (c.amount || 0), 0);
 
-            const totalRev = salesHistory.reduce((s, r) => s + r.total, 0);
-            const totalCogs = salesHistory.reduce((s, r) => s + (r.cogsTotal || 0), 0);
+            // Compute breakdown, revenue, COGS, and units sold strictly from paidMonthTx
+            const breakdown = computeMonthlyBreakdown(paidMonthTx);
+            const monthRev = paidMonthTx.reduce((s, t) => s + (t.total || 0), 0);
+            const totalCogs = breakdown.reduce((s, r) => s + (r.cogsTotal || 0), 0);
+            const totalUnits = breakdown.reduce((s, r) => s + (r.qty || 0), 0);
             const partnerPayouts = supplierPayments
-                .filter(p => p.type === 'Partner Payout' || p.type === 'Supplier Share')
+                .filter(p => (p.type === 'Partner Payout' || p.type === 'Supplier Share') && (p.date || '').startsWith(currentMonth))
                 .reduce((s, p) => s + (p.amount || 0), 0);
-            const totalUnits = salesHistory.reduce((s, r) => s + r.qty, 0);
-
-            const monthRev = monthTx.length > 0
-                ? paidMonthTx.reduce((s, t) => s + (t.total || 0), 0)
-                : totalRev;
             const netProfit = monthRev - totalCogs - partnerPayouts;
             const prevRev = prevPaidMonthTx.reduce((s, t) => s + (t.total || 0), 0);
 
@@ -2022,7 +2201,7 @@
             profitEl.innerText = `₱${netProfit.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
             profitEl.className = `text-lg sm:text-xl font-bold mt-1 ${netProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}`;
             document.getElementById('report-units').innerText = totalUnits;
-            document.getElementById('report-tx').innerText = paidMonthTx.length > 0 ? paidMonthTx.length : (monthTx.length > 0 ? 0 : totalTransactions);
+            document.getElementById('report-tx').innerText = paidMonthTx.length;
 
             const revCmpEl = document.getElementById('report-revenue-cmp');
             if (revCmpEl) {
@@ -2077,21 +2256,24 @@
                 }).join('');
             }
 
+            // Render Items Sold Breakdown strictly from paidMonthTx
             const tbody = document.getElementById('report-tbody');
-            const sorted = [...salesHistory].sort((a, b) => b.total - a.total);
+            const sorted = [...breakdown].sort((a, b) => b.total - a.total);
             tbody.innerHTML = sorted.length === 0
-                ? `<tr><td colspan="5" class="px-5 py-6 text-center text-gray-400">No paid sales recorded yet.</td></tr>`
+                ? `<tr><td colspan="5" class="px-5 py-6 text-center text-gray-400">No paid sales recorded for ${monthLabel}.</td></tr>`
                 : sorted.map(r => {
-                const p = products.find(item => item.id === r.productId) || { name: 'Unknown', category: '-' };
+                const canEdit = r.productId !== null && r.productId !== undefined;
                 return `
                     <tr class="hover:bg-gray-50 transition">
-                        <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900">${p.name}</td>
-                        <td class="px-4 sm:px-5 py-3.5 text-gray-600">${p.category}</td>
+                        <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900">${r.name}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-gray-600">${r.category}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-center font-semibold text-gray-800">${r.qty}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-gray-900">₱${r.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
-                            <button onclick="openEditSalesItemModal(${r.productId})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
-                            <button onclick="openDeleteSalesItemModal(${r.productId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
+                            ${canEdit ? `
+                                <button onclick="openEditSalesItemModal(${r.productId})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
+                                <button onclick="openDeleteSalesItemModal(${r.productId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
+                            ` : `<span class="text-xs text-gray-400">—</span>`}
                         </td>
                     </tr>
                 `;
@@ -2111,10 +2293,12 @@
             tbody.innerHTML = transactions.map(tx => {
                 const txItems = parseTransactionItems(tx);
                 const pending = isTransactionPending(tx);
-                const derivedNotes = tx.notes || txItems
-                    .filter(i => i.overrideNote)
-                    .map(i => `${i.name}: ${i.overrideNote}`)
-                    .join(' | ');
+                const derivedNotes = tx.notes !== undefined
+                    ? tx.notes
+                    : txItems
+                        .filter(i => i.overrideNote)
+                        .map(i => `${i.name}: ${i.overrideNote}`)
+                        .join(' | ');
                 return `
                 <tr class="hover:bg-gray-50 transition">
                     <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${tx.date}</td>
@@ -2454,13 +2638,31 @@
             showToast('Entry deleted.');
         }
 
-        // Items Sold Breakdown Edit / Delete Modal Handlers (synced with Transactions & Inventory)
+        // Items Sold Breakdown Edit / Delete Modal Handlers (auto-recalculates from unit price & COGS)
+        function recalcSalesItemFields() {
+            const qty = Math.max(0, parseInt(document.getElementById('sales-item-qty').value, 10) || 0);
+            const unitPrice = parseFloat(document.getElementById('sales-item-unit-price').value) || 0;
+            const unitCogs = parseFloat(document.getElementById('sales-item-unit-cogs').value) || 0;
+            document.getElementById('sales-item-total').value = (qty * unitPrice).toFixed(2);
+            document.getElementById('sales-item-cogs').value = (qty * unitCogs).toFixed(2);
+        }
+
         function openEditSalesItemModal(productId) {
-            const entry = salesHistory.find(r => r.productId === productId);
+            const currentMonth = selectedReportMonth || todayStr().slice(0, 7);
+            const paidMonthTx = transactions.filter(t => (t.date || '').startsWith(currentMonth) && !isTransactionPending(t));
+            const breakdown = computeMonthlyBreakdown(paidMonthTx);
+            const entry = breakdown.find(r => r.productId === productId) || salesHistory.find(r => r.productId === productId);
             if (!entry) return;
             const prod = products.find(p => p.id === productId);
+
+            const unitPrice = prod ? (prod.price || 0) : (entry.qty > 0 ? entry.total / entry.qty : 0);
+            const unitCogs = prod ? (prod.cogs || 0) : (entry.qty > 0 ? (entry.cogsTotal || 0) / entry.qty : 0);
+
             document.getElementById('sales-item-product-id').value = productId;
-            document.getElementById('sales-item-name').innerText = prod ? prod.name : 'Unknown Product';
+            document.getElementById('sales-item-unit-price').value = unitPrice;
+            document.getElementById('sales-item-unit-cogs').value = unitCogs;
+            document.getElementById('sales-item-name').innerText = prod ? prod.name : (entry.name || 'Unknown Product');
+            document.getElementById('sales-item-unit-info').innerText = `Unit Price: ₱${unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })} • Unit COGS: ₱${unitCogs.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
             document.getElementById('sales-item-qty').value = entry.qty;
             document.getElementById('sales-item-total').value = (entry.total || 0).toFixed(2);
             document.getElementById('sales-item-cogs').value = (entry.cogsTotal || 0).toFixed(2);
@@ -2474,23 +2676,74 @@
         function saveSalesItemEdit(e) {
             e.preventDefault();
             const productId = Number(document.getElementById('sales-item-product-id').value);
-            const entry = salesHistory.find(r => r.productId === productId);
-            if (!entry) return;
-            entry.qty = parseInt(document.getElementById('sales-item-qty').value, 10) || 0;
-            entry.total = parseFloat(document.getElementById('sales-item-total').value) || 0;
-            entry.cogsTotal = parseFloat(document.getElementById('sales-item-cogs').value) || 0;
+            const newQty = Math.max(0, parseInt(document.getElementById('sales-item-qty').value, 10) || 0);
+            const newTotal = parseFloat(document.getElementById('sales-item-total').value) || 0;
+            const newCogs = parseFloat(document.getElementById('sales-item-cogs').value) || 0;
+            const currentMonth = selectedReportMonth || todayStr().slice(0, 7);
+
+            // Update matching paid transactions in the selected month so single source of truth stays accurate
+            const matchingTxs = transactions.filter(t => {
+                if (!(t.date || '').startsWith(currentMonth) || isTransactionPending(t)) return false;
+                return parseTransactionItems(t).some(i => i.productId === productId);
+            });
+
+            if (matchingTxs.length > 0) {
+                const targetTx = matchingTxs[0];
+                const items = parseTransactionItems(targetTx);
+                const otherTotal = matchingTxs.slice(1).reduce((sum, t) => {
+                    return sum + parseTransactionItems(t).filter(i => i.productId === productId).reduce((s, i) => s + (i.lineTotal || 0), 0);
+                }, 0);
+                const otherCogs = matchingTxs.slice(1).reduce((sum, t) => {
+                    return sum + parseTransactionItems(t).filter(i => i.productId === productId).reduce((s, i) => s + (i.lineCogs || 0), 0);
+                }, 0);
+                const otherQty = matchingTxs.slice(1).reduce((sum, t) => {
+                    return sum + parseTransactionItems(t).filter(i => i.productId === productId).reduce((s, i) => s + (i.qty || 0), 0);
+                }, 0);
+
+                const idx = items.findIndex(i => i.productId === productId);
+                if (idx !== -1) {
+                    const updatedQty = Math.max(0, newQty - otherQty);
+                    const updatedLineTotal = Math.max(0, newTotal - otherTotal);
+                    const updatedLineCogs = Math.max(0, newCogs - otherCogs);
+                    const oldLineTotal = items[idx].lineTotal || 0;
+
+                    items[idx].qty = updatedQty;
+                    items[idx].lineTotal = updatedLineTotal;
+                    items[idx].lineCogs = updatedLineCogs;
+                    if (updatedQty > 0) {
+                        items[idx].price = updatedLineTotal / updatedQty;
+                    }
+                    targetTx.items = items;
+                    targetTx.itemsSummary = items.filter(i => i.qty > 0).map(i => `${i.qty}x ${i.name}`).join(', ');
+                    targetTx.total = Math.max(0, (targetTx.total || 0) - oldLineTotal + updatedLineTotal);
+                }
+            }
+
+            // Keep salesHistory in sync as well
+            let entry = salesHistory.find(r => r.productId === productId);
+            if (entry) {
+                entry.qty = newQty;
+                entry.total = newTotal;
+                entry.cogsTotal = newCogs;
+            } else {
+                salesHistory.push({ productId, qty: newQty, total: newTotal, cogsTotal: newCogs });
+            }
+
             closeSalesItemModal();
             renderReports();
             renderPOSGrid();
-            saveData();
-            showToast('Item sold entry updated!');
+            saveData(true);
+            showToast('Item sold entry & report totals updated!');
         }
         function openDeleteSalesItemModal(productId) {
-            const entry = salesHistory.find(r => r.productId === productId);
+            const currentMonth = selectedReportMonth || todayStr().slice(0, 7);
+            const paidMonthTx = transactions.filter(t => (t.date || '').startsWith(currentMonth) && !isTransactionPending(t));
+            const breakdown = computeMonthlyBreakdown(paidMonthTx);
+            const entry = breakdown.find(r => r.productId === productId) || salesHistory.find(r => r.productId === productId);
             if (!entry) return;
             const prod = products.find(p => p.id === productId);
             pendingDeleteSalesItemProductId = productId;
-            document.getElementById('delete-sales-item-name').innerText = prod ? prod.name : 'Unknown Product';
+            document.getElementById('delete-sales-item-name').innerText = prod ? prod.name : (entry.name || 'Unknown Product');
             document.getElementById('delete-sales-item-modal').classList.remove('hidden');
             document.getElementById('delete-sales-item-modal').classList.add('flex');
         }
@@ -2502,7 +2755,10 @@
         function confirmDeleteSalesItem() {
             if (pendingDeleteSalesItemProductId === null) return;
             const targetProductId = pendingDeleteSalesItemProductId;
-            const entry = salesHistory.find(r => r.productId === targetProductId);
+            const currentMonth = selectedReportMonth || todayStr().slice(0, 7);
+            const paidMonthTx = transactions.filter(t => (t.date || '').startsWith(currentMonth) && !isTransactionPending(t));
+            const breakdown = computeMonthlyBreakdown(paidMonthTx);
+            const entry = breakdown.find(r => r.productId === targetProductId) || salesHistory.find(r => r.productId === targetProductId);
             const prod = products.find(p => p.id === targetProductId);
 
             // 1. Restore inventory stock for the deleted item sold qty
@@ -2552,7 +2808,7 @@
 
             closeDeleteSalesItemModal();
             renderAllViews();
-            saveData();
+            saveData(true);
             showToast(prod && entry
                 ? `Deleted "${prod.name}" from sales & restored +${entry.qty} stock.`
                 : 'Item sold entry deleted & stock restored.');
@@ -2655,6 +2911,14 @@
             document.getElementById('tx-total').value = (tx.total || 0).toFixed(2);
             document.getElementById('tx-payment').value = tx.paymentMethod || 'Cash';
             document.getElementById('tx-items').value = tx.itemsSummary || '';
+            const txItems = parseTransactionItems(tx);
+            const derivedNotes = tx.notes !== undefined
+                ? tx.notes
+                : txItems
+                    .filter(i => i.overrideNote)
+                    .map(i => `${i.name}: ${i.overrideNote}`)
+                    .join(' | ');
+            document.getElementById('tx-notes').value = derivedNotes || '';
             const custSel = document.getElementById('tx-customer');
             custSel.innerHTML = `<option value="">Walk-in Customer</option>` +
                 customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
@@ -2695,6 +2959,7 @@
             tx.total = newTotal;
             tx.paymentMethod = document.getElementById('tx-payment').value;
             tx.itemsSummary = document.getElementById('tx-items').value.trim();
+            tx.notes = document.getElementById('tx-notes').value.trim();
             tx.customerId = newCust ? newCust.id : '';
             tx.customerName = newCust ? newCust.name : 'Walk-in Customer';
 
@@ -2770,14 +3035,17 @@
         }
 
         function exportReportCSV() {
+            const currentMonth = selectedReportMonth || todayStr().slice(0, 7);
+            const paidMonthTx = transactions.filter(t => (t.date || '').startsWith(currentMonth) && !isTransactionPending(t));
+            const breakdown = computeMonthlyBreakdown(paidMonthTx);
+
             const rows = [['Item Name', 'Category', 'Qty Sold', 'Total Revenue', 'Total COGS', 'Est. Profit']];
-            salesHistory.forEach(r => {
-                const p = products.find(item => item.id === r.productId) || { name: 'Unknown', category: '-' };
+            breakdown.forEach(r => {
                 const cogs = r.cogsTotal || 0;
                 const profit = r.total - cogs;
                 rows.push([
-                    `"${p.name.replace(/"/g, '""')}"`,
-                    `"${p.category.replace(/"/g, '""')}"`,
+                    `"${(r.name || 'Unknown').replace(/"/g, '""')}"`,
+                    `"${(r.category || '-').replace(/"/g, '""')}"`,
                     r.qty,
                     r.total.toFixed(2),
                     cogs.toFixed(2),
@@ -2785,7 +3053,7 @@
                 ]);
             });
             const partnerPayouts = supplierPayments
-                .filter(p => p.type === 'Partner Payout' || p.type === 'Supplier Share')
+                .filter(p => (p.type === 'Partner Payout' || p.type === 'Supplier Share') && (p.date || '').startsWith(currentMonth))
                 .reduce((s, p) => s + (p.amount || 0), 0);
             const pendingPaymentTotal = creditSales.filter(c => !c.paid).reduce((s, c) => s + (c.amount || 0), 0);
             rows.push(['', '', '', '', 'Partner Payouts', (-partnerPayouts).toFixed(2)]);
@@ -2795,10 +3063,10 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `TheSource_POS_Report_${todayStr()}.csv`;
+            a.download = `TheSource_POS_Report_${currentMonth}.csv`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast('Monthly report CSV downloaded!');
+            showToast(`Monthly report CSV (${currentMonth}) downloaded!`);
         }
 
         function exportBackupJSON() {
