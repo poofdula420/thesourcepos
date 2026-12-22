@@ -138,8 +138,8 @@
                 </div>
             </div>
 
-            <!-- Right Side: Current Sale Cart -->
-            <aside class="w-full lg:w-[380px] xl:w-[410px] bg-white border-t lg:border-t-0 lg:border-l border-gray-200 flex flex-col h-[46dvh] lg:h-full shrink-0 shadow-lg lg:shadow-none z-10 safe-bottom">
+            <!-- Right Side: Current Sale Cart (Hidden on mobile when cart is empty) -->
+            <aside id="cart-sidebar" class="hidden lg:flex w-full lg:w-[380px] xl:w-[410px] bg-white border-t lg:border-t-0 lg:border-l border-gray-200 flex-col h-[46dvh] lg:h-full shrink-0 shadow-lg lg:shadow-none z-10 safe-bottom">
                 <div class="px-4 sm:px-5 py-3 sm:py-4 border-b border-gray-100 flex items-center justify-between shrink-0">
                     <div>
                         <h2 class="font-bold text-gray-900 text-sm sm:text-base">Current Sale</h2>
@@ -1416,8 +1416,20 @@
 
         function renderCart() {
             const container = document.getElementById('cart-items');
+            const cartSidebar = document.getElementById('cart-sidebar');
             const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
             const total = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+
+            // Mobile-only: show Current Sale, payment method & Charge button only when an item is in the cart
+            if (cartSidebar) {
+                if (cart.length === 0) {
+                    cartSidebar.classList.add('hidden', 'lg:flex');
+                    cartSidebar.classList.remove('flex');
+                } else {
+                    cartSidebar.classList.remove('hidden', 'lg:flex');
+                    cartSidebar.classList.add('flex');
+                }
+            }
 
             document.getElementById('cart-count').innerText = `${totalItems} item${totalItems !== 1 ? 's' : ''}`;
             document.getElementById('cart-total').innerText = `₱${total.toFixed(2)}`;
