@@ -517,7 +517,10 @@
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <p class="text-xs text-gray-500">Connect your deployed Google Apps Script URL and secret PIN to sync data across your phone and laptop.</p>
+            <p class="text-xs text-gray-500">
+                <strong>Push Data</strong> overwrites the Google Sheet with everything on this device.<br>
+                <strong>Pull Data</strong> overwrites this device with the latest data from the Google Sheet.
+            </p>
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Apps Script Web App URL</label>
@@ -529,12 +532,15 @@
                     <input type="password" id="sync-pin-input" placeholder="Enter your PIN (e.g., 1234)"
                         class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
-                <p id="sync-last-status" class="text-[11px] text-gray-500">Not synced yet.</p>
+                <div class="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-[11px]">
+                    <span id="sync-last-status" class="text-gray-600 font-medium">Not synced yet.</span>
+                    <span id="sync-local-count" class="text-gray-500 font-semibold">0 transactions</span>
+                </div>
             </div>
             <div class="pt-2 flex flex-wrap gap-2 justify-between">
                 <div class="flex gap-2">
-                    <button type="button" onclick="pullFromCloud(true)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-800">Pull Data</button>
-                    <button type="button" onclick="pushToCloud(true)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200">Push Data</button>
+                    <button type="button" onclick="pullFromCloud(true)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-800" title="Overwrite this device with Google Sheet data">Pull Data</button>
+                    <button type="button" onclick="pushToCloud(true)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200" title="Overwrite Google Sheet with this device's data">Push Data</button>
                 </div>
                 <button type="button" onclick="saveSyncSettings()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Save & Sync</button>
             </div>
@@ -790,7 +796,7 @@
     <div id="delete-sales-item-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
             <h3 class="text-lg font-bold text-gray-900">Delete Breakdown Entry?</h3>
-            <p class="text-sm text-gray-600">Remove <span id="delete-sales-item-name" class="font-semibold text-gray-900"></span> from Items Sold Breakdown? This cannot be undone.</p>
+            <p class="text-sm text-gray-600">Remove <span id="delete-sales-item-name" class="font-semibold text-gray-900"></span> from Items Sold Breakdown? This will also update/remove it from matching Transactions and restore its stock to Inventory.</p>
             <div class="flex gap-2 justify-end pt-1">
                 <button type="button" onclick="closeDeleteSalesItemModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
                 <button type="button" onclick="confirmDeleteSalesItem()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Delete</button>
@@ -855,7 +861,7 @@
     <div id="delete-transaction-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
             <h3 class="text-lg font-bold text-gray-900">Delete Transaction?</h3>
-            <p class="text-sm text-gray-600">Delete this sale of <span id="delete-tx-summary" class="font-semibold text-gray-900"></span>? This action cannot be undone.</p>
+            <p class="text-sm text-gray-600">Delete this sale of <span id="delete-tx-summary" class="font-semibold text-gray-900"></span>? This will also remove its items from Items Sold Breakdown and restore stock to Inventory.</p>
             <div class="flex gap-2 justify-end pt-1">
                 <button type="button" onclick="closeDeleteTransactionModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
                 <button type="button" onclick="confirmDeleteTransaction()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Delete</button>
@@ -922,8 +928,8 @@
             { productId: 3, qty: 2, total: 1100, cogsTotal: 520 }
         ];
         let transactions = [
-            { id: 401, date: "2026-12-18", customerId: 2, customerName: "Anna Reyes", paymentMethod: "E-Wallet", itemsSummary: "1x Canvas Tote Bag", total: 320 },
-            { id: 402, date: "2026-12-10", customerId: 1, customerName: "Juan Dela Cruz", paymentMethod: "Credit", itemsSummary: "1x TheSource Classic Tee", total: 550 }
+            { id: 401, date: "2026-12-18", customerId: 2, customerName: "Anna Reyes", paymentMethod: "E-Wallet", itemsSummary: "1x Canvas Tote Bag", items: [{ productId: 4, name: "Canvas Tote Bag", qty: 1, price: 320, lineTotal: 320, lineCogs: 140 }], total: 320 },
+            { id: 402, date: "2026-12-10", customerId: 1, customerName: "Juan Dela Cruz", paymentMethod: "Credit", itemsSummary: "1x TheSource Classic Tee", items: [{ productId: 3, name: "TheSource Classic Tee", qty: 1, price: 550, lineTotal: 550, lineCogs: 260 }], total: 550 }
         ];
         let totalTransactions = 2;
 
@@ -944,11 +950,46 @@
         const SYNC_PIN_KEY = 'thesource_pos_sync_pin';
         const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzUQaiHdwM7hwDWYkRmHu1HfKfcbpm5W9jQiOLxmUSl8M7jYAWcC2GPSljWic-Evqjwpw/exec';
 
+        // Parse items array from a transaction (supports both structured tx.items and legacy itemsSummary strings)
+        function parseTransactionItems(tx) {
+            if (tx && Array.isArray(tx.items) && tx.items.length > 0) {
+                return tx.items.map(it => ({ ...it }));
+            }
+            const parsed = [];
+            if (!tx || !tx.itemsSummary) return parsed;
+            const parts = tx.itemsSummary.split(',');
+            parts.forEach(part => {
+                const match = part.trim().match(/^(\d+)\s*x\s+(.+)$/i);
+                if (!match) return;
+                const qty = parseInt(match[1], 10) || 1;
+                const name = match[2].trim();
+                const prod = products.find(p => p.name.trim().toLowerCase() === name.toLowerCase());
+                const price = prod ? prod.price : 0;
+                const cogs = prod ? (prod.cogs || 0) : 0;
+                parsed.push({
+                    productId: prod ? prod.id : null,
+                    name: prod ? prod.name : name,
+                    qty,
+                    price,
+                    lineTotal: price * qty,
+                    lineCogs: cogs * qty
+                });
+            });
+            return parsed;
+        }
+
         function getSyncConfig() {
             return {
                 url: localStorage.getItem(SYNC_URL_KEY) || DEFAULT_SYNC_URL,
                 pin: localStorage.getItem(SYNC_PIN_KEY) || ''
             };
+        }
+
+        function updateSyncLocalCount() {
+            const el = document.getElementById('sync-local-count');
+            if (el) {
+                el.innerText = `${transactions.length} transaction${transactions.length !== 1 ? 's' : ''}`;
+            }
         }
 
         function setSyncIndicator(state, text) {
@@ -963,6 +1004,7 @@
             if (label) label.innerText = text;
             const statusEl = document.getElementById('sync-last-status');
             if (statusEl) statusEl.innerText = text;
+            updateSyncLocalCount();
         }
 
         function getPayload() {
@@ -979,28 +1021,39 @@
             };
         }
 
+        // Strict overwrite of current device state from cloud payload
         function applyPayload(data) {
-            if (!data) return;
-            if (Array.isArray(data.categories)) categories = data.categories;
-            if (Array.isArray(data.products)) products = data.products;
-            if (Array.isArray(data.consignmentSales)) consignmentSales = data.consignmentSales;
-            if (Array.isArray(data.supplierPayments)) supplierPayments = data.supplierPayments;
-            if (Array.isArray(data.customers)) customers = data.customers;
-            if (Array.isArray(data.creditSales)) creditSales = data.creditSales;
-            if (Array.isArray(data.salesHistory)) salesHistory = data.salesHistory;
-            if (Array.isArray(data.transactions)) transactions = data.transactions;
-            if (typeof data.totalTransactions === 'number') totalTransactions = data.totalTransactions;
+            if (!data || typeof data !== 'object') return;
+            categories = Array.isArray(data.categories) ? data.categories : [];
+            products = Array.isArray(data.products) ? data.products : [];
+            consignmentSales = Array.isArray(data.consignmentSales) ? data.consignmentSales : [];
+            supplierPayments = Array.isArray(data.supplierPayments) ? data.supplierPayments : [];
+            customers = Array.isArray(data.customers) ? data.customers : [];
+            creditSales = Array.isArray(data.creditSales) ? data.creditSales : [];
+            salesHistory = Array.isArray(data.salesHistory) ? data.salesHistory : [];
+            transactions = Array.isArray(data.transactions) ? data.transactions : [];
+            totalTransactions = typeof data.totalTransactions === 'number'
+                ? data.totalTransactions
+                : transactions.length;
+            cart = [];
         }
 
-        function saveData() {
+        function saveLocalOnly() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(getPayload()));
             } catch (err) {
                 console.error('Failed to save to localStorage:', err);
             }
+            updateSyncLocalCount();
+        }
+
+        function saveData(autoPushToast = false) {
+            saveLocalOnly();
             const { url, pin } = getSyncConfig();
             if (url && pin) {
-                pushToCloud(false);
+                pushToCloud(false, autoPushToast);
+            } else if (autoPushToast) {
+                showToast('Saved locally. Open Cloud Sync to set PIN for Google Sheets.');
             }
         }
 
@@ -1014,63 +1067,87 @@
             }
         }
 
-        async function pushToCloud(showMessage = false) {
+        // Force-save ALL current device data (including all transactions) to Google Sheets
+        async function pushToCloud(showMessage = false, notifyOnAuto = false) {
             const { url, pin } = getSyncConfig();
             if (!url || !pin) {
                 setSyncIndicator('idle', 'Set PIN');
                 if (showMessage) showToast('Enter your Apps Script URL and PIN first.');
-                return;
+                return false;
             }
-            setSyncIndicator('syncing', 'Syncing...');
+            setSyncIndicator('syncing', 'Pushing...');
             try {
+                const payload = getPayload();
                 const res = await fetch(url, {
                     method: 'POST',
+                    redirect: 'follow',
+                    cache: 'no-store',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ pin, data: getPayload() })
+                    body: JSON.stringify({ pin, data: payload, updatedAt: new Date().toISOString() })
                 });
                 const json = await res.json();
                 if (json && json.ok) {
                     const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                     setSyncIndicator('synced', `Synced ${t}`);
-                    if (showMessage) showToast('Pushed latest data to Google Sheets!');
+                    if (showMessage) {
+                        showToast(`Pushed ${payload.transactions.length} transaction(s) to Google Sheets!`);
+                    } else if (notifyOnAuto) {
+                        showToast(`Saved to Google Sheets (${t})`);
+                    }
+                    return true;
                 } else {
                     setSyncIndicator('error', json?.error || 'Sync failed');
-                    if (showMessage) showToast('Sync failed: ' + (json?.error || 'Invalid PIN'));
+                    if (showMessage || notifyOnAuto) showToast('Sync failed: ' + (json?.error || 'Invalid PIN'));
+                    return false;
                 }
             } catch (err) {
                 setSyncIndicator('error', 'Offline');
-                if (showMessage) showToast('Could not reach Google Sheets (works live on GitHub Pages).');
+                if (showMessage || notifyOnAuto) showToast('Saved locally. Could not reach Google Sheets.');
+                return false;
             }
         }
 
+        // Retrieve Google Sheet contents and strictly OVERWRITE current device data
         async function pullFromCloud(showMessage = false) {
             const { url, pin } = getSyncConfig();
             if (!url || !pin) {
                 setSyncIndicator('idle', 'Set PIN');
                 if (showMessage) showToast('Enter your Apps Script URL and PIN first.');
-                return;
+                return false;
             }
-            setSyncIndicator('syncing', 'Loading...');
+            setSyncIndicator('syncing', 'Pulling...');
             try {
                 const sep = url.includes('?') ? '&' : '?';
-                const res = await fetch(`${url}${sep}pin=${encodeURIComponent(pin)}`);
+                const freshUrl = `${url}${sep}pin=${encodeURIComponent(pin)}&t=${Date.now()}`;
+                const res = await fetch(freshUrl, {
+                    method: 'GET',
+                    redirect: 'follow',
+                    cache: 'no-store'
+                });
                 const json = await res.json();
                 if (json && json.ok) {
                     if (json.data) {
                         applyPayload(json.data);
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(getPayload()));
+                        saveLocalOnly();
                         renderAllViews();
+                        const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        setSyncIndicator('synced', `Pulled ${t}`);
+                        if (showMessage) showToast(`Pulled ${transactions.length} transaction(s) from Google Sheets!`);
+                    } else {
+                        const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        setSyncIndicator('synced', `Cloud empty`);
+                        if (showMessage) showToast('Google Sheet is empty—click Push Data to save this device.');
                     }
-                    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                    setSyncIndicator('synced', `Synced ${t}`);
-                    if (showMessage) showToast(json.data ? 'Pulled latest data from Google Sheets!' : 'Cloud sheet is empty—push your data to start.');
+                    return true;
                 } else {
                     setSyncIndicator('error', json?.error || 'Invalid PIN');
                     if (showMessage) showToast('Pull failed: ' + (json?.error || 'Invalid PIN'));
+                    return false;
                 }
             } catch (err) {
                 setSyncIndicator('error', 'Offline');
                 if (showMessage) showToast('Could not reach Google Sheets (works live on GitHub Pages).');
+                return false;
             }
         }
 
@@ -1078,6 +1155,7 @@
             const { url, pin } = getSyncConfig();
             document.getElementById('sync-url-input').value = url;
             document.getElementById('sync-pin-input').value = pin;
+            updateSyncLocalCount();
             document.getElementById('sync-modal').classList.remove('hidden');
             document.getElementById('sync-modal').classList.add('flex');
             lucide.createIcons();
@@ -1127,6 +1205,7 @@
             renderCustomers();
             renderSuppliers();
             renderReports();
+            updateSyncLocalCount();
         }
 
         function resetAllData() {
@@ -1377,7 +1456,7 @@
             }).join('');
         }
 
-        // Complete Sale
+        // Complete Sale -> Automatically save locally & push to Google Sheets
         function completeSale() {
             if (cart.length === 0) return;
 
@@ -1390,11 +1469,23 @@
                 return;
             }
 
+            const txItems = [];
+
             cart.forEach(item => {
                 const prod = products.find(p => p.id === item.id);
                 if (prod) prod.stock -= item.qty;
 
                 const lineCogs = (item.cogs || 0) * item.qty;
+                const lineTotal = item.price * item.qty;
+
+                txItems.push({
+                    productId: item.id,
+                    name: item.name,
+                    qty: item.qty,
+                    price: item.price,
+                    lineTotal,
+                    lineCogs
+                });
 
                 if (prod && prod.isConsignment) {
                     consignmentSales.unshift({
@@ -1425,10 +1516,10 @@
                 const existingReport = salesHistory.find(s => s.productId === item.id);
                 if (existingReport) {
                     existingReport.qty += item.qty;
-                    existingReport.total += item.price * item.qty;
+                    existingReport.total += lineTotal;
                     existingReport.cogsTotal = (existingReport.cogsTotal || 0) + lineCogs;
                 } else {
-                    salesHistory.push({ productId: item.id, qty: item.qty, total: item.price * item.qty, cogsTotal: lineCogs });
+                    salesHistory.push({ productId: item.id, qty: item.qty, total: lineTotal, cogsTotal: lineCogs });
                 }
             });
 
@@ -1461,17 +1552,18 @@
                 customerId: selectedCust ? selectedCust.id : '',
                 customerName: selectedCust ? selectedCust.name : 'Walk-in Customer',
                 paymentMethod,
-                itemsSummary: cart.map(i => `${i.qty}x ${i.name}`).join(', '),
+                itemsSummary: txItems.map(i => `${i.qty}x ${i.name}`).join(', '),
+                items: txItems,
                 total: saleTotal
             });
             cart = [];
             document.getElementById('cart-customer').value = '';
             document.getElementById('payment-method').value = 'Cash';
             renderAllViews();
-            saveData();
+            saveData(true);
             showToast(paymentMethod === 'Credit'
-                ? `Credit sale saved (₱${saleTotal.toFixed(2)}). Weekly reminder scheduled.`
-                : `Sale recorded via ${paymentMethod}!`);
+                ? `Credit sale saved (₱${saleTotal.toFixed(2)}). Syncing to sheet...`
+                : `Sale recorded via ${paymentMethod}! Syncing to sheet...`);
         }
 
         // Render Customers Table, Credit Reminders & Cart Dropdown
@@ -1724,7 +1816,6 @@
 
             const totalRev = salesHistory.reduce((s, r) => s + r.total, 0);
             const totalCogs = salesHistory.reduce((s, r) => s + (r.cogsTotal || 0), 0);
-            // Partner Payouts are deducted on top of COGS; Consignment Payouts settle COGS (not double-deducted)
             const partnerPayouts = supplierPayments
                 .filter(p => p.type === 'Partner Payout' || p.type === 'Supplier Share')
                 .reduce((s, p) => s + (p.amount || 0), 0);
@@ -2117,7 +2208,7 @@
             showToast('Entry deleted.');
         }
 
-        // Items Sold Breakdown Edit / Delete Modal Handlers
+        // Items Sold Breakdown Edit / Delete Modal Handlers (synced with Transactions & Inventory)
         function openEditSalesItemModal(productId) {
             const entry = salesHistory.find(r => r.productId === productId);
             if (!entry) return;
@@ -2164,12 +2255,61 @@
         }
         function confirmDeleteSalesItem() {
             if (pendingDeleteSalesItemProductId === null) return;
-            salesHistory = salesHistory.filter(r => r.productId !== pendingDeleteSalesItemProductId);
+            const targetProductId = pendingDeleteSalesItemProductId;
+            const entry = salesHistory.find(r => r.productId === targetProductId);
+            const prod = products.find(p => p.id === targetProductId);
+
+            // 1. Restore inventory stock for the deleted item sold qty
+            if (prod && entry && entry.qty > 0) {
+                prod.stock += entry.qty;
+            }
+
+            // 2. Remove/update this item in matching transactions on the other side
+            const updatedTransactions = [];
+            transactions.forEach(tx => {
+                const txItems = parseTransactionItems(tx);
+                const matching = txItems.filter(i => i.productId === targetProductId);
+                if (matching.length === 0) {
+                    updatedTransactions.push(tx);
+                    return;
+                }
+
+                const remaining = txItems.filter(i => i.productId !== targetProductId);
+                const removedTotal = matching.reduce((s, i) => s + (i.lineTotal || 0), 0);
+
+                if (remaining.length === 0) {
+                    if (tx.customerId) {
+                        const cust = customers.find(c => c.id == tx.customerId);
+                        if (cust) {
+                            cust.orders = Math.max(0, (cust.orders || 1) - 1);
+                            cust.spent = Math.max(0, (cust.spent || 0) - (tx.total || 0));
+                        }
+                    }
+                    totalTransactions = Math.max(0, totalTransactions - 1);
+                } else {
+                    tx.items = remaining;
+                    tx.itemsSummary = remaining.map(i => `${i.qty}x ${i.name}`).join(', ');
+                    tx.total = Math.max(0, (tx.total || 0) - removedTotal);
+                    if (tx.customerId) {
+                        const cust = customers.find(c => c.id == tx.customerId);
+                        if (cust) {
+                            cust.spent = Math.max(0, (cust.spent || 0) - removedTotal);
+                        }
+                    }
+                    updatedTransactions.push(tx);
+                }
+            });
+            transactions = updatedTransactions;
+
+            // 3. Remove from salesHistory
+            salesHistory = salesHistory.filter(r => r.productId !== targetProductId);
+
             closeDeleteSalesItemModal();
-            renderReports();
-            renderPOSGrid();
+            renderAllViews();
             saveData();
-            showToast('Item sold entry deleted.');
+            showToast(prod && entry
+                ? `Deleted "${prod.name}" from sales & restored +${entry.qty} stock.`
+                : 'Item sold entry deleted & stock restored.');
         }
 
         // Customer Modal Handlers (Add / Edit / Delete)
@@ -2260,7 +2400,7 @@
             showToast(cust ? `Deleted "${cust.name}".` : 'Contact deleted.');
         }
 
-        // Transaction Edit / Delete Modal Handlers
+        // Transaction Edit / Delete Modal Handlers (synced with Items Sold Breakdown & Inventory)
         function openEditTransactionModal(id) {
             const tx = transactions.find(t => t.id === id);
             if (!tx) return;
@@ -2314,7 +2454,7 @@
 
             closeTransactionModal();
             renderAllViews();
-            saveData();
+            saveData(true);
             showToast('Transaction updated!');
         }
         function openDeleteTransactionModal(id) {
@@ -2333,19 +2473,41 @@
         function confirmDeleteTransaction() {
             if (pendingDeleteTransactionId === null) return;
             const tx = transactions.find(t => t.id === pendingDeleteTransactionId);
-            if (tx && tx.customerId) {
-                const cust = customers.find(c => c.id == tx.customerId);
-                if (cust) {
-                    cust.orders = Math.max(0, (cust.orders || 1) - 1);
-                    cust.spent = Math.max(0, (cust.spent || 0) - (tx.total || 0));
+            if (tx) {
+                const txItems = parseTransactionItems(tx);
+                txItems.forEach(item => {
+                    if (item.productId !== null && item.productId !== undefined) {
+                        const prod = products.find(p => p.id === item.productId);
+                        if (prod) {
+                            prod.stock += (item.qty || 0);
+                        }
+                        const sh = salesHistory.find(r => r.productId === item.productId);
+                        if (sh) {
+                            sh.qty -= (item.qty || 0);
+                            sh.total = Math.max(0, (sh.total || 0) - (item.lineTotal || 0));
+                            sh.cogsTotal = Math.max(0, (sh.cogsTotal || 0) - (item.lineCogs || 0));
+                            if (sh.qty <= 0) {
+                                salesHistory = salesHistory.filter(r => r.productId !== item.productId);
+                            }
+                        }
+                    }
+                });
+
+                if (tx.customerId) {
+                    const cust = customers.find(c => c.id == tx.customerId);
+                    if (cust) {
+                        cust.orders = Math.max(0, (cust.orders || 1) - 1);
+                        cust.spent = Math.max(0, (cust.spent || 0) - (tx.total || 0));
+                    }
                 }
             }
+
             transactions = transactions.filter(t => t.id !== pendingDeleteTransactionId);
             totalTransactions = Math.max(0, totalTransactions - 1);
             closeDeleteTransactionModal();
             renderAllViews();
-            saveData();
-            showToast('Transaction deleted.');
+            saveData(true);
+            showToast('Transaction deleted, breakdown updated & stock restored.');
         }
 
         function exportReportCSV() {
