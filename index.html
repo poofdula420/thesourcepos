@@ -255,6 +255,32 @@
                     <span class="text-sm font-bold text-amber-900 whitespace-nowrap" id="credit-total-badge">₱0.00 owed</span>
                 </div>
 
+                <!-- Customer Credit Purchases Log (Moved to top below reminder banner) -->
+                <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                        <h3 class="font-bold text-gray-900">Customer Credit Purchases</h3>
+                        <span class="text-xs text-gray-500">Weekly reminders trigger every 7 days</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    <th class="px-4 sm:px-5 py-3.5">Customer</th>
+                                    <th class="px-4 sm:px-5 py-3.5">Purchase Date</th>
+                                    <th class="px-4 sm:px-5 py-3.5">Reminder</th>
+                                    <th class="px-4 sm:px-5 py-3.5 text-right">Amount</th>
+                                    <th class="px-4 sm:px-5 py-3.5">Status</th>
+                                    <th class="px-4 sm:px-5 py-3.5">Date Paid</th>
+                                    <th class="px-4 sm:px-5 py-3.5 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="credit-tbody" class="divide-y divide-gray-100 text-sm">
+                                <!-- Dynamically populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
@@ -270,31 +296,6 @@
                                 </tr>
                             </thead>
                             <tbody id="customers-tbody" class="divide-y divide-gray-100 text-sm">
-                                <!-- Dynamically populated -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Customer Credit Purchases Log -->
-                <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
-                    <div class="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                        <h3 class="font-bold text-gray-900">Customer Credit Purchases</h3>
-                        <span class="text-xs text-gray-500">Weekly reminders trigger every 7 days</span>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    <th class="px-4 sm:px-5 py-3.5">Customer</th>
-                                    <th class="px-4 sm:px-5 py-3.5">Purchase Date</th>
-                                    <th class="px-4 sm:px-5 py-3.5">Reminder</th>
-                                    <th class="px-4 sm:px-5 py-3.5 text-right">Amount</th>
-                                    <th class="px-4 sm:px-5 py-3.5">Status</th>
-                                    <th class="px-4 sm:px-5 py-3.5 text-right">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody id="credit-tbody" class="divide-y divide-gray-100 text-sm">
                                 <!-- Dynamically populated -->
                             </tbody>
                         </table>
@@ -387,7 +388,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <h2 class="text-lg sm:text-xl font-bold text-gray-900">Monthly Sales Report</h2>
-                        <p class="text-xs sm:text-sm text-gray-500">Summary of items sold and total revenue for <span id="report-month-label">this month</span>.</p>
+                        <p class="text-xs sm:text-sm text-gray-500">Summary of paid items sold and total revenue for <span id="report-month-label">this month</span>.</p>
                     </div>
                     <div class="flex flex-wrap gap-2 items-center">
                         <input type="month" id="report-month-picker" onchange="onReportMonthChange(this.value)"
@@ -408,11 +409,16 @@
                 </div>
 
                 <!-- Summary KPI Cards -->
-                <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-4">
+                <div class="grid grid-cols-2 lg:grid-cols-7 gap-3 sm:gap-4">
                     <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
                         <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Total Revenue</p>
                         <h3 class="text-lg sm:text-xl font-bold text-gray-900 mt-1" id="report-revenue">₱0.00</h3>
                         <p class="text-[11px] mt-1 font-medium" id="report-revenue-cmp">—</p>
+                    </div>
+                    <div onclick="switchTab('customers')" class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 shadow-sm cursor-pointer hover:bg-amber-50 transition" title="Click to view unpaid credit purchases">
+                        <p class="text-[11px] font-semibold text-amber-800 uppercase tracking-wider">Pending Payment</p>
+                        <h3 class="text-lg sm:text-xl font-bold text-amber-600 mt-1" id="report-pending">₱0.00</h3>
+                        <p class="text-[10px] text-amber-700 mt-1" id="report-pending-count">0 unpaid credits</p>
                     </div>
                     <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
                         <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Total COGS</p>
@@ -444,7 +450,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                         <div>
                             <h3 class="font-bold text-gray-900">Daily Sales Graph</h3>
-                            <p class="text-xs text-gray-500" id="report-graph-subtitle">Daily revenue for the selected month</p>
+                            <p class="text-xs text-gray-500" id="report-graph-subtitle">Daily paid revenue for the selected month</p>
                         </div>
                         <div class="text-xs text-gray-600 font-medium" id="report-graph-stats">Peak: ₱0.00</div>
                     </div>
@@ -482,7 +488,7 @@
                 <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
                     <div class="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                         <h3 class="font-bold text-gray-900">Transactions</h3>
-                        <span class="text-xs text-gray-500">Edit or delete individual sales</span>
+                        <span class="text-xs text-gray-500">Click items for pricing breakdown • Edit or delete sales</span>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
@@ -492,6 +498,7 @@
                                     <th class="px-4 sm:px-5 py-3.5">Customer</th>
                                     <th class="px-4 sm:px-5 py-3.5">Payment</th>
                                     <th class="px-4 sm:px-5 py-3.5">Items</th>
+                                    <th class="px-4 sm:px-5 py-3.5">Notes</th>
                                     <th class="px-4 sm:px-5 py-3.5 text-right">Total</th>
                                     <th class="px-4 sm:px-5 py-3.5 text-right">Actions</th>
                                 </tr>
@@ -756,6 +763,40 @@
         </div>
     </div>
 
+    <!-- Mark Credit Paid Modal -->
+    <div id="mark-credit-paid-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900">Mark Credit as Paid</h3>
+                <button onclick="closeMarkCreditPaidModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-gray-500">Settling <span id="mark-paid-summary" class="font-semibold text-gray-900"></span>. Choose the payment method used and the date paid.</p>
+            <form onsubmit="confirmMarkCreditPaid(event)" class="space-y-4">
+                <input type="hidden" id="mark-paid-credit-id" value="">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Payment Method Used</label>
+                    <select id="mark-paid-method" required
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="Cash">Cash</option>
+                        <option value="E-Wallet">E-Wallet (GCash / Maya)</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Date Paid</label>
+                    <input type="date" id="mark-paid-date" required
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="flex gap-2 justify-end pt-1">
+                    <button type="button" onclick="closeMarkCreditPaidModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">Confirm Paid</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Edit Items Sold Breakdown Entry Modal -->
     <div id="sales-item-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-4">
@@ -887,11 +928,41 @@
                     <input type="number" step="0.01" min="0" id="override-price-input" required
                         class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Note / Reason (optional)</label>
+                    <input type="text" id="override-note-input" placeholder="e.g., VIP discount, bundle deal, promo..."
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
                 <div class="flex gap-2 justify-end pt-1">
                     <button type="button" onclick="closeOverrideModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
                     <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Apply Price</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Transaction Pricing Breakdown Modal -->
+    <div id="transaction-breakdown-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900">Transaction Breakdown</h3>
+                    <p class="text-xs text-gray-500" id="breakdown-meta">—</p>
+                </div>
+                <button onclick="closeTransactionBreakdownModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="breakdown-items-list" class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden bg-gray-50/40">
+                <!-- Dynamically populated -->
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-gray-200">
+                <span class="text-sm font-semibold text-gray-600">Transaction Total</span>
+                <span class="text-lg font-bold text-gray-900" id="breakdown-total">₱0.00</span>
+            </div>
+            <div class="flex justify-end">
+                <button type="button" onclick="closeTransactionBreakdownModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 hover:bg-gray-200 text-gray-800">Close</button>
+            </div>
         </div>
     </div>
 
@@ -922,15 +993,14 @@
             { id: 2, name: "Anna Reyes", phone: "0928-555-0199", orders: 1, spent: 320, lastOrder: "2026-12-18", creditBalance: 0 }
         ];
         let creditSales = [
-            { id: 301, customerId: 1, customerName: "Juan Dela Cruz", date: "2026-12-10", amount: 550, paid: false }
+            { id: 301, transactionId: 402, customerId: 1, customerName: "Juan Dela Cruz", date: "2026-12-10", amount: 550, paid: false }
         ];
         let salesHistory = [
-            { productId: 1, qty: 4, total: 560, cogsTotal: 220 },
-            { productId: 3, qty: 2, total: 1100, cogsTotal: 520 }
+            { productId: 4, qty: 1, total: 320, cogsTotal: 140 }
         ];
         let transactions = [
-            { id: 401, date: "2026-12-18", customerId: 2, customerName: "Anna Reyes", paymentMethod: "E-Wallet", itemsSummary: "1x Canvas Tote Bag", items: [{ productId: 4, name: "Canvas Tote Bag", qty: 1, price: 320, lineTotal: 320, lineCogs: 140 }], total: 320 },
-            { id: 402, date: "2026-12-10", customerId: 1, customerName: "Juan Dela Cruz", paymentMethod: "Credit", itemsSummary: "1x TheSource Classic Tee", items: [{ productId: 3, name: "TheSource Classic Tee", qty: 1, price: 550, lineTotal: 550, lineCogs: 260 }], total: 550 }
+            { id: 401, date: "2026-12-18", customerId: 2, customerName: "Anna Reyes", paymentMethod: "E-Wallet", paid: true, addedToRevenue: true, itemsSummary: "1x Canvas Tote Bag", items: [{ productId: 4, name: "Canvas Tote Bag", qty: 1, price: 320, lineTotal: 320, lineCogs: 140 }], total: 320 },
+            { id: 402, date: "2026-12-10", customerId: 1, customerName: "Juan Dela Cruz", paymentMethod: "Credit", paid: false, addedToRevenue: false, itemsSummary: "1x TheSource Classic Tee", items: [{ productId: 3, name: "TheSource Classic Tee", qty: 1, price: 550, lineTotal: 550, lineCogs: 260 }], total: 550 }
         ];
         let totalTransactions = 2;
 
@@ -950,6 +1020,19 @@
         const SYNC_URL_KEY = 'thesource_pos_sync_url';
         const SYNC_PIN_KEY = 'thesource_pos_sync_pin';
         const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzUQaiHdwM7hwDWYkRmHu1HfKfcbpm5W9jQiOLxmUSl8M7jYAWcC2GPSljWic-Evqjwpw/exec';
+
+        // Check if a transaction is an unpaid Credit sale
+        function isTransactionPending(tx) {
+            if (!tx || tx.paymentMethod !== 'Credit') return false;
+            if (tx.paid === true) return false;
+            // Fallback check against creditSales for legacy entries
+            const matched = creditSales.find(cs =>
+                cs.transactionId === tx.id ||
+                (cs.customerId == tx.customerId && cs.date === tx.date && Math.abs((cs.amount || 0) - (tx.total || 0)) < 0.01)
+            );
+            if (matched) return !matched.paid;
+            return tx.paid === false;
+        }
 
         // Parse items array from a transaction (supports both structured tx.items and legacy itemsSummary strings)
         function parseTransactionItems(tx) {
@@ -1388,6 +1471,7 @@
             document.getElementById('override-item-id').value = item.id;
             document.getElementById('override-item-name').innerText = item.name;
             document.getElementById('override-price-input').value = item.price.toFixed(2);
+            document.getElementById('override-note-input').value = item.overrideNote || '';
             document.getElementById('override-modal').classList.remove('hidden');
             document.getElementById('override-modal').classList.add('flex');
         }
@@ -1401,9 +1485,11 @@
             e.preventDefault();
             const id = document.getElementById('override-item-id').value;
             const newPrice = parseFloat(document.getElementById('override-price-input').value);
+            const note = document.getElementById('override-note-input').value.trim();
             const item = cart.find(i => i.id == id);
             if (item && !isNaN(newPrice) && newPrice >= 0) {
                 item.price = newPrice;
+                item.overrideNote = note;
                 renderCart();
                 showToast(`Applied special price ₱${newPrice.toFixed(2)} for ${item.name}`);
             }
@@ -1458,6 +1544,7 @@
                             ${isOverridden ? `<span class="text-[10px] text-gray-400 line-through">₱${item.originalPrice.toFixed(2)}</span>` : ''}
                             <button onclick="openOverrideModal(${item.id})" class="text-[10px] font-semibold text-blue-600 hover:underline">Override</button>
                         </div>
+                        ${item.overrideNote ? `<p class="text-[10px] text-amber-700 mt-0.5 truncate" title="${item.overrideNote.replace(/"/g, '&quot;')}">Note: ${item.overrideNote}</p>` : ''}
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <button onclick="updateCartQty(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-white border border-gray-200 font-bold text-gray-700 hover:bg-gray-100 flex items-center justify-center">−</button>
@@ -1469,6 +1556,22 @@
             }).join('');
         }
 
+        // Helper to record items into salesHistory (only called for paid sales)
+        function addItemsToSalesHistory(txItems) {
+            txItems.forEach(item => {
+                const lineTotal = item.lineTotal !== undefined ? item.lineTotal : (item.price * item.qty);
+                const lineCogs = item.lineCogs !== undefined ? item.lineCogs : 0;
+                const existingReport = salesHistory.find(s => s.productId === item.productId);
+                if (existingReport) {
+                    existingReport.qty += item.qty;
+                    existingReport.total += lineTotal;
+                    existingReport.cogsTotal = (existingReport.cogsTotal || 0) + lineCogs;
+                } else {
+                    salesHistory.push({ productId: item.productId, qty: item.qty, total: lineTotal, cogsTotal: lineCogs });
+                }
+            });
+        }
+
         // Complete Sale -> Automatically save locally & push to Google Sheets
         function completeSale() {
             if (cart.length === 0) return;
@@ -1476,15 +1579,18 @@
             const saleTotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
             const selectedCustomerId = document.getElementById('cart-customer').value;
             const paymentMethod = document.getElementById('payment-method').value;
+            const isCredit = paymentMethod === 'Credit';
 
-            if (paymentMethod === 'Credit' && !selectedCustomerId) {
+            if (isCredit && !selectedCustomerId) {
                 showToast('Please select a customer for Credit (Pay Later) sales.');
                 return;
             }
 
+            const txId = Date.now() + Math.floor(Math.random() * 1000);
             const txItems = [];
 
             cart.forEach(item => {
+                // Always deduct inventory immediately upon purchase (including Credit)
                 const prod = products.find(p => p.id === item.id);
                 if (prod) prod.stock -= item.qty;
 
@@ -1496,6 +1602,8 @@
                     name: item.name,
                     qty: item.qty,
                     price: item.price,
+                    originalPrice: item.originalPrice !== undefined ? item.originalPrice : item.price,
+                    overrideNote: item.overrideNote || '',
                     lineTotal,
                     lineCogs
                 });
@@ -1525,16 +1633,12 @@
                         paid: false
                     });
                 }
-
-                const existingReport = salesHistory.find(s => s.productId === item.id);
-                if (existingReport) {
-                    existingReport.qty += item.qty;
-                    existingReport.total += lineTotal;
-                    existingReport.cogsTotal = (existingReport.cogsTotal || 0) + lineCogs;
-                } else {
-                    salesHistory.push({ productId: item.id, qty: item.qty, total: lineTotal, cogsTotal: lineCogs });
-                }
             });
+
+            // Only add to salesHistory (Total Revenue) if paid immediately; Credit sales wait until marked paid
+            if (!isCredit) {
+                addItemsToSalesHistory(txItems);
+            }
 
             if (selectedCustomerId) {
                 const cust = customers.find(c => c.id == selectedCustomerId);
@@ -1543,10 +1647,11 @@
                     cust.spent += saleTotal;
                     cust.lastOrder = todayStr();
 
-                    if (paymentMethod === 'Credit') {
+                    if (isCredit) {
                         cust.creditBalance = (cust.creditBalance || 0) + saleTotal;
                         creditSales.unshift({
                             id: Date.now(),
+                            transactionId: txId,
                             customerId: cust.id,
                             customerName: cust.name,
                             date: todayStr(),
@@ -1559,13 +1664,20 @@
 
             totalTransactions++;
             const selectedCust = selectedCustomerId ? customers.find(c => c.id == selectedCustomerId) : null;
+            const overrideNotes = txItems
+                .filter(i => i.overrideNote)
+                .map(i => `${i.name}: ${i.overrideNote}`)
+                .join(' | ');
             transactions.unshift({
-                id: Date.now() + Math.floor(Math.random() * 1000),
+                id: txId,
                 date: todayStr(),
                 customerId: selectedCust ? selectedCust.id : '',
                 customerName: selectedCust ? selectedCust.name : 'Walk-in Customer',
                 paymentMethod,
+                paid: !isCredit,
+                addedToRevenue: !isCredit,
                 itemsSummary: txItems.map(i => `${i.qty}x ${i.name}`).join(', '),
+                notes: overrideNotes,
                 items: txItems,
                 total: saleTotal
             });
@@ -1574,8 +1686,8 @@
             document.getElementById('payment-method').value = 'Cash';
             renderAllViews();
             saveData(true);
-            showToast(paymentMethod === 'Credit'
-                ? `Credit sale saved (₱${saleTotal.toFixed(2)}). Syncing to sheet...`
+            showToast(isCredit
+                ? `Credit sale recorded (₱${saleTotal.toFixed(2)}) — held in Pending Payment until paid.`
                 : `Sale recorded via ${paymentMethod}! Syncing to sheet...`);
         }
 
@@ -1612,7 +1724,7 @@
 
             const creditTbody = document.getElementById('credit-tbody');
             if (creditSales.length === 0) {
-                creditTbody.innerHTML = `<tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">No credit purchases recorded.</td></tr>`;
+                creditTbody.innerHTML = `<tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">No credit purchases recorded.</td></tr>`;
             } else {
                 const now = new Date();
                 creditTbody.innerHTML = creditSales.map(c => {
@@ -1622,6 +1734,9 @@
                         : daysAgo >= 7
                             ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-600">Due (${daysAgo}d ago)</span>`
                             : `<span class="text-xs text-gray-500">In ${7 - daysAgo}d</span>`;
+                    const datePaidCell = c.paid
+                        ? `<div class="text-xs text-gray-700 font-medium">${c.datePaid || '—'}</div>${c.paymentMethod ? `<div class="text-[10px] text-gray-400">${c.paymentMethod}</div>` : ''}`
+                        : `<span class="text-xs text-gray-400">—</span>`;
                     return `
                         <tr class="hover:bg-gray-50 transition">
                             <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${c.customerName}</td>
@@ -1634,9 +1749,10 @@
                                     : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700">Unpaid</span>`
                                 }
                             </td>
+                            <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">${datePaidCell}</td>
                             <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap">
                                 ${!c.paid
-                                    ? `<button onclick="markCreditPaid(${c.id})" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-50 transition">Mark Paid</button>`
+                                    ? `<button onclick="openMarkCreditPaidModal(${c.id})" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-50 transition">Mark Paid</button>`
                                     : `<span class="text-xs text-gray-400">Settled</span>`
                                 }
                             </td>
@@ -1647,15 +1763,58 @@
             lucide.createIcons();
         }
 
-        function markCreditPaid(id) {
+        function openMarkCreditPaidModal(id) {
+            const entry = creditSales.find(c => c.id === id);
+            if (!entry || entry.paid) return;
+            document.getElementById('mark-paid-credit-id').value = id;
+            document.getElementById('mark-paid-summary').innerText = `₱${entry.amount.toFixed(2)} for ${entry.customerName}`;
+            document.getElementById('mark-paid-method').value = 'Cash';
+            document.getElementById('mark-paid-date').value = todayStr();
+            document.getElementById('mark-credit-paid-modal').classList.remove('hidden');
+            document.getElementById('mark-credit-paid-modal').classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeMarkCreditPaidModal() {
+            document.getElementById('mark-credit-paid-modal').classList.add('hidden');
+            document.getElementById('mark-credit-paid-modal').classList.remove('flex');
+        }
+
+        function confirmMarkCreditPaid(e) {
+            e.preventDefault();
+            const id = Number(document.getElementById('mark-paid-credit-id').value);
+            const paymentMethod = document.getElementById('mark-paid-method').value;
+            const datePaid = document.getElementById('mark-paid-date').value || todayStr();
+
             const entry = creditSales.find(c => c.id === id);
             if (!entry || entry.paid) return;
             entry.paid = true;
+            entry.paymentMethod = paymentMethod;
+            entry.datePaid = datePaid;
+
             const cust = customers.find(c => c.id === entry.customerId);
             if (cust) cust.creditBalance = Math.max(0, (cust.creditBalance || 0) - entry.amount);
-            renderCustomers();
-            saveData();
-            showToast(`Credit payment of ₱${entry.amount.toFixed(2)} settled for ${entry.customerName}!`);
+
+            // Mark linked transaction as paid, update payment method, and include its items in Total Revenue / salesHistory
+            const tx = transactions.find(t =>
+                (entry.transactionId && t.id === entry.transactionId) ||
+                (t.paymentMethod === 'Credit' && t.customerId == entry.customerId && t.date === entry.date && Math.abs((t.total || 0) - (entry.amount || 0)) < 0.01)
+            );
+            if (tx) {
+                tx.paid = true;
+                tx.paymentMethod = paymentMethod;
+                tx.datePaid = datePaid;
+                if (!tx.addedToRevenue) {
+                    const txItems = parseTransactionItems(tx);
+                    addItemsToSalesHistory(txItems);
+                    tx.addedToRevenue = true;
+                }
+            }
+
+            closeMarkCreditPaidModal();
+            renderAllViews();
+            saveData(true);
+            showToast(`Credit payment of ₱${entry.amount.toFixed(2)} settled via ${paymentMethod} (${datePaid})!`);
         }
 
         function renderCustomerOptions() {
@@ -1818,7 +1977,7 @@
             renderReports();
         }
 
-        // Render Reports
+        // Render Reports (Total Revenue excludes unpaid Credit purchases until marked paid)
         function renderReports() {
             const currentMonth = selectedReportMonth || todayStr().slice(0, 7);
             const [yr, mo] = currentMonth.split('-').map(Number);
@@ -1831,7 +1990,11 @@
             if (pickerEl && pickerEl.value !== currentMonth) pickerEl.value = currentMonth;
 
             const monthTx = transactions.filter(t => (t.date || '').startsWith(currentMonth));
-            const prevMonthTx = transactions.filter(t => (t.date || '').startsWith(prevMonth));
+            const paidMonthTx = monthTx.filter(t => !isTransactionPending(t));
+            const prevPaidMonthTx = transactions.filter(t => (t.date || '').startsWith(prevMonth) && !isTransactionPending(t));
+
+            const unpaidCredits = creditSales.filter(c => !c.paid);
+            const pendingPaymentTotal = unpaidCredits.reduce((s, c) => s + (c.amount || 0), 0);
 
             const totalRev = salesHistory.reduce((s, r) => s + r.total, 0);
             const totalCogs = salesHistory.reduce((s, r) => s + (r.cogsTotal || 0), 0);
@@ -1840,11 +2003,18 @@
                 .reduce((s, p) => s + (p.amount || 0), 0);
             const totalUnits = salesHistory.reduce((s, r) => s + r.qty, 0);
 
-            const monthRev = monthTx.length > 0 ? monthTx.reduce((s, t) => s + (t.total || 0), 0) : totalRev;
+            const monthRev = monthTx.length > 0
+                ? paidMonthTx.reduce((s, t) => s + (t.total || 0), 0)
+                : totalRev;
             const netProfit = monthRev - totalCogs - partnerPayouts;
-            const prevRev = prevMonthTx.reduce((s, t) => s + (t.total || 0), 0);
+            const prevRev = prevPaidMonthTx.reduce((s, t) => s + (t.total || 0), 0);
 
             document.getElementById('report-revenue').innerText = `₱${monthRev.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+            const pendingEl = document.getElementById('report-pending');
+            if (pendingEl) pendingEl.innerText = `₱${pendingPaymentTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+            const pendingCountEl = document.getElementById('report-pending-count');
+            if (pendingCountEl) pendingCountEl.innerText = `${unpaidCredits.length} unpaid credit${unpaidCredits.length !== 1 ? 's' : ''}`;
+
             document.getElementById('report-cogs').innerText = `₱${totalCogs.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
             const payoutsEl = document.getElementById('report-payouts');
             if (payoutsEl) payoutsEl.innerText = `₱${partnerPayouts.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
@@ -1852,7 +2022,7 @@
             profitEl.innerText = `₱${netProfit.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
             profitEl.className = `text-lg sm:text-xl font-bold mt-1 ${netProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}`;
             document.getElementById('report-units').innerText = totalUnits;
-            document.getElementById('report-tx').innerText = monthTx.length > 0 ? monthTx.length : totalTransactions;
+            document.getElementById('report-tx').innerText = paidMonthTx.length > 0 ? paidMonthTx.length : (monthTx.length > 0 ? 0 : totalTransactions);
 
             const revCmpEl = document.getElementById('report-revenue-cmp');
             if (revCmpEl) {
@@ -1868,8 +2038,8 @@
 
             const txCmpEl = document.getElementById('report-tx-cmp');
             if (txCmpEl) {
-                const diff = monthTx.length - prevMonthTx.length;
-                if (prevMonthTx.length > 0) {
+                const diff = paidMonthTx.length - prevPaidMonthTx.length;
+                if (prevPaidMonthTx.length > 0) {
                     txCmpEl.className = `text-[11px] mt-1 font-semibold ${diff >= 0 ? 'text-emerald-600' : 'text-red-500'}`;
                     txCmpEl.innerText = `${diff >= 0 ? '+' : ''}${diff} vs last month`;
                 } else {
@@ -1878,10 +2048,10 @@
                 }
             }
 
-            // Build Daily Sales Graph for selected month
+            // Build Daily Sales Graph for selected month (paid revenue only)
             const daysInMonth = new Date(yr, mo, 0).getDate();
             const dailyTotals = Array(daysInMonth).fill(0);
-            monthTx.forEach(t => {
+            paidMonthTx.forEach(t => {
                 const day = parseInt((t.date || '').split('-')[2], 10);
                 if (day >= 1 && day <= daysInMonth) dailyTotals[day - 1] += (t.total || 0);
             });
@@ -1910,7 +2080,7 @@
             const tbody = document.getElementById('report-tbody');
             const sorted = [...salesHistory].sort((a, b) => b.total - a.total);
             tbody.innerHTML = sorted.length === 0
-                ? `<tr><td colspan="5" class="px-5 py-6 text-center text-gray-400">No sales recorded yet.</td></tr>`
+                ? `<tr><td colspan="5" class="px-5 py-6 text-center text-gray-400">No paid sales recorded yet.</td></tr>`
                 : sorted.map(r => {
                 const p = products.find(item => item.id === r.productId) || { name: 'Unknown', category: '-' };
                 return `
@@ -1935,22 +2105,79 @@
             const tbody = document.getElementById('transactions-tbody');
             if (!tbody) return;
             if (transactions.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">No individual transactions recorded yet.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">No individual transactions recorded yet.</td></tr>`;
                 return;
             }
-            tbody.innerHTML = transactions.map(tx => `
+            tbody.innerHTML = transactions.map(tx => {
+                const txItems = parseTransactionItems(tx);
+                const pending = isTransactionPending(tx);
+                const derivedNotes = tx.notes || txItems
+                    .filter(i => i.overrideNote)
+                    .map(i => `${i.name}: ${i.overrideNote}`)
+                    .join(' | ');
+                return `
                 <tr class="hover:bg-gray-50 transition">
                     <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${tx.date}</td>
                     <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${tx.customerName || 'Walk-in Customer'}</td>
-                    <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-600 whitespace-nowrap">${tx.paymentMethod || 'Cash'}</td>
-                    <td class="px-4 sm:px-5 py-3.5 text-gray-600 text-xs max-w-[220px] truncate" title="${(tx.itemsSummary || '').replace(/"/g, '&quot;')}">${tx.itemsSummary || '—'}</td>
-                    <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">₱${(tx.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-600 whitespace-nowrap">
+                        ${tx.paymentMethod || 'Cash'}
+                        ${pending ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Pending</span>` : ''}
+                    </td>
+                    <td class="px-4 sm:px-5 py-3.5 text-xs max-w-[220px]">
+                        <button onclick="openTransactionBreakdownModal(${tx.id})" class="text-left text-blue-600 hover:text-blue-800 hover:underline font-medium truncate max-w-[220px] block" title="Click to view pricing breakdown">
+                            ${tx.itemsSummary || '—'}
+                        </button>
+                    </td>
+                    <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-600 max-w-[200px] truncate" title="${derivedNotes.replace(/"/g, '&quot;')}">${derivedNotes || '—'}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-right font-bold ${pending ? 'text-amber-600' : 'text-gray-900'} whitespace-nowrap">₱${(tx.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
                     <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
                         <button onclick="openEditTransactionModal(${tx.id})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
                         <button onclick="openDeleteTransactionModal(${tx.id})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
                     </td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
+        }
+
+        function openTransactionBreakdownModal(id) {
+            const tx = transactions.find(t => t.id === id);
+            if (!tx) return;
+            const txItems = parseTransactionItems(tx);
+            const pending = isTransactionPending(tx);
+            document.getElementById('breakdown-meta').innerText = `${tx.date} • ${tx.customerName || 'Walk-in Customer'} • ${tx.paymentMethod || 'Cash'}${pending ? ' (Pending Payment)' : ''}`;
+            document.getElementById('breakdown-total').innerText = `₱${(tx.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+            const listEl = document.getElementById('breakdown-items-list');
+            if (txItems.length === 0) {
+                listEl.innerHTML = `<div class="p-4 text-center text-xs text-gray-400">No itemized breakdown available for this transaction.</div>`;
+            } else {
+                listEl.innerHTML = txItems.map(item => {
+                    const unitPrice = item.price || 0;
+                    const origPrice = item.originalPrice !== undefined ? item.originalPrice : unitPrice;
+                    const isOverridden = origPrice !== unitPrice;
+                    const lineTotal = item.lineTotal !== undefined ? item.lineTotal : unitPrice * (item.qty || 1);
+                    return `
+                        <div class="p-3.5 flex items-start justify-between gap-3 bg-white">
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-gray-900">${item.qty}x ${item.name}</p>
+                                <div class="text-xs text-gray-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                    <span class="${isOverridden ? 'text-blue-600 font-semibold' : ''}">₱${unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })} each</span>
+                                    ${isOverridden ? `<span class="line-through text-gray-400">₱${origPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span><span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold">Override</span>` : ''}
+                                </div>
+                                ${item.overrideNote ? `<p class="text-[11px] text-amber-700 mt-1">Note: ${item.overrideNote}</p>` : ''}
+                            </div>
+                            <span class="text-sm font-bold text-gray-900 whitespace-nowrap">₱${lineTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+            document.getElementById('transaction-breakdown-modal').classList.remove('hidden');
+            document.getElementById('transaction-breakdown-modal').classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeTransactionBreakdownModal() {
+            document.getElementById('transaction-breakdown-modal').classList.add('hidden');
+            document.getElementById('transaction-breakdown-modal').classList.remove('flex');
         }
 
         // Product Modal Handlers (Add / Edit / Delete)
@@ -2419,7 +2646,7 @@
             showToast(cust ? `Deleted "${cust.name}".` : 'Contact deleted.');
         }
 
-        // Transaction Edit / Delete Modal Handlers (synced with Items Sold Breakdown & Inventory)
+        // Transaction Edit / Delete Modal Handlers (synced with Items Sold Breakdown, Credit & Inventory)
         function openEditTransactionModal(id) {
             const tx = transactions.find(t => t.id === id);
             if (!tx) return;
@@ -2493,6 +2720,7 @@
             if (pendingDeleteTransactionId === null) return;
             const tx = transactions.find(t => t.id === pendingDeleteTransactionId);
             if (tx) {
+                const pending = isTransactionPending(tx);
                 const txItems = parseTransactionItems(tx);
                 txItems.forEach(item => {
                     if (item.productId !== null && item.productId !== undefined) {
@@ -2500,23 +2728,35 @@
                         if (prod) {
                             prod.stock += (item.qty || 0);
                         }
-                        const sh = salesHistory.find(r => r.productId === item.productId);
-                        if (sh) {
-                            sh.qty -= (item.qty || 0);
-                            sh.total = Math.max(0, (sh.total || 0) - (item.lineTotal || 0));
-                            sh.cogsTotal = Math.max(0, (sh.cogsTotal || 0) - (item.lineCogs || 0));
-                            if (sh.qty <= 0) {
-                                salesHistory = salesHistory.filter(r => r.productId !== item.productId);
+                        if (!pending) {
+                            const sh = salesHistory.find(r => r.productId === item.productId);
+                            if (sh) {
+                                sh.qty -= (item.qty || 0);
+                                sh.total = Math.max(0, (sh.total || 0) - (item.lineTotal || 0));
+                                sh.cogsTotal = Math.max(0, (sh.cogsTotal || 0) - (item.lineCogs || 0));
+                                if (sh.qty <= 0) {
+                                    salesHistory = salesHistory.filter(r => r.productId !== item.productId);
+                                }
                             }
                         }
                     }
                 });
+
+                if (tx.paymentMethod === 'Credit') {
+                    creditSales = creditSales.filter(cs =>
+                        !(cs.transactionId === tx.id ||
+                          (cs.customerId == tx.customerId && cs.date === tx.date && Math.abs((cs.amount || 0) - (tx.total || 0)) < 0.01))
+                    );
+                }
 
                 if (tx.customerId) {
                     const cust = customers.find(c => c.id == tx.customerId);
                     if (cust) {
                         cust.orders = Math.max(0, (cust.orders || 1) - 1);
                         cust.spent = Math.max(0, (cust.spent || 0) - (tx.total || 0));
+                        if (pending) {
+                            cust.creditBalance = Math.max(0, (cust.creditBalance || 0) - (tx.total || 0));
+                        }
                     }
                 }
             }
@@ -2547,7 +2787,9 @@
             const partnerPayouts = supplierPayments
                 .filter(p => p.type === 'Partner Payout' || p.type === 'Supplier Share')
                 .reduce((s, p) => s + (p.amount || 0), 0);
+            const pendingPaymentTotal = creditSales.filter(c => !c.paid).reduce((s, c) => s + (c.amount || 0), 0);
             rows.push(['', '', '', '', 'Partner Payouts', (-partnerPayouts).toFixed(2)]);
+            rows.push(['', '', '', '', 'Pending Credit Payment', pendingPaymentTotal.toFixed(2)]);
             const csv = rows.map(row => row.join(',')).join('\n');
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
