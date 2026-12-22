@@ -308,7 +308,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <h2 class="text-lg sm:text-xl font-bold text-gray-900">Suppliers & Consignment</h2>
-                        <p class="text-xs sm:text-sm text-gray-500">Track unpaid consignment items sold and log supplier payments.</p>
+                        <p class="text-xs sm:text-sm text-gray-500">Track unpaid consignment &amp; partner share items sold and log payouts.</p>
                     </div>
                     <button onclick="openPaymentModal()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition">
                         <i data-lucide="banknote" class="w-4 h-4"></i> Record Payment
@@ -318,21 +318,21 @@
                 <!-- Summary KPI Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
-                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Unpaid Consignment Balance</p>
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Unpaid Consignment &amp; Partner Balance</p>
                         <h3 class="text-2xl font-bold text-amber-600 mt-1" id="supplier-unpaid-total">₱0.00</h3>
-                        <p class="text-xs text-gray-500 mt-1">Amount owed for sold consignment items</p>
+                        <p class="text-xs text-gray-500 mt-1">Amount owed for sold consignment &amp; partner-share items</p>
                     </div>
                     <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
                         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Payments Recorded</p>
                         <h3 class="text-2xl font-bold text-emerald-700 mt-1" id="supplier-paid-total">₱0.00</h3>
-                        <p class="text-xs text-gray-500 mt-1">All settled supplier & consignment payouts</p>
+                        <p class="text-xs text-gray-500 mt-1">All settled consignment &amp; partner payouts</p>
                     </div>
                 </div>
 
-                <!-- Unpaid / Sold Consignment Items Table -->
+                <!-- Unpaid / Sold Consignment & Partner-Share Items Table -->
                 <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
                     <div class="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                        <h3 class="font-bold text-gray-900">Consignment Items Sold</h3>
+                        <h3 class="font-bold text-gray-900">Consignment &amp; Partner-Share Items Sold</h3>
                         <span class="text-xs text-gray-500">Mark as paid once settled</span>
                     </div>
                     <div class="overflow-x-auto">
@@ -340,9 +340,10 @@
                             <thead>
                                 <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                     <th class="px-4 sm:px-5 py-3.5">Item</th>
+                                    <th class="px-4 sm:px-5 py-3.5">Type</th>
                                     <th class="px-4 sm:px-5 py-3.5">Date Sold</th>
                                     <th class="px-4 sm:px-5 py-3.5 text-center">Qty</th>
-                                    <th class="px-4 sm:px-5 py-3.5 text-right">Amount Owed (COGS)</th>
+                                    <th class="px-4 sm:px-5 py-3.5 text-right">Amount Owed</th>
                                     <th class="px-4 sm:px-5 py-3.5">Status</th>
                                     <th class="px-4 sm:px-5 py-3.5 text-right">Action</th>
                                 </tr>
@@ -364,8 +365,10 @@
                             <thead>
                                 <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                     <th class="px-4 sm:px-5 py-3.5">Date</th>
+                                    <th class="px-4 sm:px-5 py-3.5">Tag</th>
                                     <th class="px-4 sm:px-5 py-3.5">Note / Reference</th>
                                     <th class="px-4 sm:px-5 py-3.5 text-right">Amount Paid</th>
+                                    <th class="px-4 sm:px-5 py-3.5 text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="payments-tbody" class="divide-y divide-gray-100 text-sm">
@@ -404,27 +407,33 @@
                 </div>
 
                 <!-- Summary KPI Cards -->
-                <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-                    <div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-4">
+                    <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
                         <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Total Revenue</p>
-                        <h3 class="text-lg sm:text-2xl font-bold text-gray-900 mt-1" id="report-revenue">₱0.00</h3>
+                        <h3 class="text-lg sm:text-xl font-bold text-gray-900 mt-1" id="report-revenue">₱0.00</h3>
                         <p class="text-[11px] mt-1 font-medium" id="report-revenue-cmp">—</p>
                     </div>
-                    <div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
                         <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Total COGS</p>
-                        <h3 class="text-lg sm:text-2xl font-bold text-gray-700 mt-1" id="report-cogs">₱0.00</h3>
+                        <h3 class="text-lg sm:text-xl font-bold text-gray-700 mt-1" id="report-cogs">₱0.00</h3>
                     </div>
-                    <div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm">
-                        <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Est. Gross Profit</p>
-                        <h3 class="text-lg sm:text-2xl font-bold text-emerald-600 mt-1" id="report-profit">₱0.00</h3>
+                    <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
+                        <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Partner Payouts</p>
+                        <h3 class="text-lg sm:text-xl font-bold text-amber-600 mt-1" id="report-payouts">₱0.00</h3>
+                        <p class="text-[10px] text-gray-400 mt-1">Partner share deducted</p>
                     </div>
-                    <div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                    <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
+                        <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Net Profit</p>
+                        <h3 class="text-lg sm:text-xl font-bold text-emerald-600 mt-1" id="report-profit">₱0.00</h3>
+                        <p class="text-[10px] text-gray-400 mt-1">Rev − COGS − Partner</p>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
                         <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Units Sold</p>
-                        <h3 class="text-lg sm:text-2xl font-bold text-blue-600 mt-1" id="report-units">0</h3>
+                        <h3 class="text-lg sm:text-xl font-bold text-blue-600 mt-1" id="report-units">0</h3>
                     </div>
-                    <div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm col-span-2 lg:col-span-1">
+                    <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
                         <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Transactions</p>
-                        <h3 class="text-lg sm:text-2xl font-bold text-gray-900 mt-1" id="report-tx">0</h3>
+                        <h3 class="text-lg sm:text-xl font-bold text-gray-900 mt-1" id="report-tx">0</h3>
                         <p class="text-[11px] mt-1 font-medium" id="report-tx-cmp">—</p>
                     </div>
                 </div>
@@ -458,6 +467,7 @@
                                     <th class="px-4 sm:px-5 py-3.5">Category</th>
                                     <th class="px-4 sm:px-5 py-3.5 text-center">Qty Sold</th>
                                     <th class="px-4 sm:px-5 py-3.5 text-right">Total Revenue</th>
+                                    <th class="px-4 sm:px-5 py-3.5 text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="report-tbody" class="divide-y divide-gray-100 text-sm">
@@ -584,11 +594,24 @@
                     <input type="date" id="prod-restock" required
                         class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
-                <div class="p-3 bg-gray-50 rounded-xl border border-gray-200">
-                    <label class="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
-                        <input type="checkbox" id="prod-consignment" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                        This item is on Consignment (pay after sale)
-                    </label>
+                <div class="space-y-2.5">
+                    <div class="p-3 bg-gray-50 rounded-xl border border-gray-200">
+                        <label class="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+                            <input type="checkbox" id="prod-consignment" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            This item is on Consignment (pay after sale)
+                        </label>
+                    </div>
+                    <div class="p-3 bg-blue-50/60 rounded-xl border border-blue-200 space-y-2">
+                        <label class="flex items-center gap-2 text-xs font-semibold text-blue-900 cursor-pointer">
+                            <input type="checkbox" id="prod-profitshare" onchange="toggleProfitShareInput()" class="rounded border-blue-300 text-blue-600 focus:ring-blue-500">
+                            This item has Partner Share (pay share per item sold)
+                        </label>
+                        <div id="prod-share-wrap" class="hidden">
+                            <label class="block text-[11px] font-semibold text-blue-800 mb-1">Partner Share per Item Sold (₱)</label>
+                            <input type="number" step="0.01" min="0" id="prod-share-amount" placeholder="e.g., 200"
+                                class="w-full px-3 py-2 bg-white border border-blue-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
                 </div>
                 <div class="pt-2 flex gap-2 justify-end">
                     <button type="button" onclick="closeProductModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
@@ -610,21 +633,30 @@
         </div>
     </div>
 
-    <!-- Record Supplier Payment Modal -->
+    <!-- Record / Edit Supplier Payment Modal -->
     <div id="payment-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-4">
             <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-gray-900">Record Supplier Payment</h3>
+                <h3 id="payment-modal-title" class="text-lg font-bold text-gray-900">Record Supplier Payment</h3>
                 <button onclick="closePaymentModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
             <form onsubmit="saveSupplierPayment(event)" class="space-y-4">
+                <input type="hidden" id="pay-edit-id" value="">
                 <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Link Consignment Item (optional)</label>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Payment Tag / Type</label>
+                    <select id="pay-type"
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="Consignment Payout">Consignment Payout</option>
+                        <option value="Partner Payout">Partner Payout</option>
+                    </select>
+                </div>
+                <div id="pay-consignment-wrap">
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Link Sold Item (optional)</label>
                     <select id="pay-consignment" onchange="handleConsignmentSelect()"
                         class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
-                        <option value="">None (General consignment payment)</option>
+                        <option value="">None (General consignment / partner payment)</option>
                     </select>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -641,22 +673,34 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Note / Reference (optional)</label>
-                    <input type="text" id="pay-note" placeholder="e.g., GCash ref #1234 or Consignment batch"
+                    <input type="text" id="pay-note" placeholder="e.g., GCash ref #1234 or Partner payout"
                         class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
                 <div class="pt-2 flex gap-2 justify-end">
                     <button type="button" onclick="closePaymentModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Save Payment</button>
+                    <button type="submit" id="pay-save-btn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Save Payment</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Delete Supplier Payment Confirmation Modal -->
+    <div id="delete-supplier-payment-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
+            <h3 class="text-lg font-bold text-gray-900">Delete Payment Record?</h3>
+            <p class="text-sm text-gray-600">Remove <span id="delete-supplier-payment-summary" class="font-semibold text-gray-900"></span> from Supplier Payment History? This cannot be undone.</p>
+            <div class="flex gap-2 justify-end pt-1">
+                <button type="button" onclick="closeDeleteSupplierPaymentModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                <button type="button" onclick="confirmDeleteSupplierPayment()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Delete</button>
+            </div>
         </div>
     </div>
 
     <!-- Delete Consignment Entry Modal -->
     <div id="delete-consignment-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
-            <h3 class="text-lg font-bold text-gray-900">Delete Consignment Entry?</h3>
-            <p class="text-sm text-gray-600">Remove <span id="delete-consignment-name" class="font-semibold text-gray-900"></span> from consignment items sold?</p>
+            <h3 class="text-lg font-bold text-gray-900">Delete Entry?</h3>
+            <p class="text-sm text-gray-600">Remove <span id="delete-consignment-name" class="font-semibold text-gray-900"></span> from consignment &amp; partner-share items sold?</p>
             <div class="flex gap-2 justify-end pt-1">
                 <button type="button" onclick="closeDeleteConsignmentModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
                 <button type="button" onclick="confirmDeleteConsignment()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Delete</button>
@@ -701,6 +745,55 @@
             <div class="flex gap-2 justify-end pt-1">
                 <button type="button" onclick="closeDeleteCustomerModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
                 <button type="button" onclick="confirmDeleteCustomer()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Items Sold Breakdown Entry Modal -->
+    <div id="sales-item-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900">Edit Item Sold Entry</h3>
+                <button onclick="closeSalesItemModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-gray-500">Editing breakdown summary for <span id="sales-item-name" class="font-semibold text-gray-800"></span>.</p>
+            <form onsubmit="saveSalesItemEdit(event)" class="space-y-4">
+                <input type="hidden" id="sales-item-product-id" value="">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Qty Sold</label>
+                    <input type="number" min="0" id="sales-item-qty" required
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Total Revenue (₱)</label>
+                        <input type="number" step="0.01" min="0" id="sales-item-total" required
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Total COGS (₱)</label>
+                        <input type="number" step="0.01" min="0" id="sales-item-cogs" required
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+                <div class="pt-2 flex gap-2 justify-end">
+                    <button type="button" onclick="closeSalesItemModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Update Entry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Items Sold Breakdown Entry Modal -->
+    <div id="delete-sales-item-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
+            <h3 class="text-lg font-bold text-gray-900">Delete Breakdown Entry?</h3>
+            <p class="text-sm text-gray-600">Remove <span id="delete-sales-item-name" class="font-semibold text-gray-900"></span> from Items Sold Breakdown? This cannot be undone.</p>
+            <div class="flex gap-2 justify-end pt-1">
+                <button type="button" onclick="closeDeleteSalesItemModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                <button type="button" onclick="confirmDeleteSalesItem()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Delete</button>
             </div>
         </div>
     </div>
@@ -808,13 +901,13 @@
         // Core State
         let categories = [];
         let products = [
-            { id: 1, name: "Signature Cold Brew", category: "Beverages", price: 140, cogs: 55, stock: 24, reorderAt: 5, lastRestock: "2026-12-18", isConsignment: false, color: "bg-amber-100 text-amber-800" },
-            { id: 2, name: "Iced Matcha Latte", category: "Beverages", price: 165, cogs: 70, stock: 18, reorderAt: 5, lastRestock: "2026-12-19", isConsignment: false, color: "bg-emerald-100 text-emerald-800" },
-            { id: 3, name: "TheSource Classic Tee", category: "Apparel", price: 550, cogs: 260, stock: 12, reorderAt: 5, lastRestock: "2026-12-10", isConsignment: true, color: "bg-blue-100 text-blue-800" },
-            { id: 4, name: "Canvas Tote Bag", category: "Accessories", price: 320, cogs: 140, stock: 8, reorderAt: 4, lastRestock: "2026-12-12", isConsignment: true, color: "bg-purple-100 text-purple-800" }
+            { id: 1, name: "Signature Cold Brew", category: "Beverages", price: 140, cogs: 55, stock: 24, reorderAt: 5, lastRestock: "2026-12-18", isConsignment: false, isProfitShare: false, shareAmount: 0, color: "bg-amber-100 text-amber-800" },
+            { id: 2, name: "Iced Matcha Latte", category: "Beverages", price: 165, cogs: 70, stock: 18, reorderAt: 5, lastRestock: "2026-12-19", isConsignment: false, isProfitShare: false, shareAmount: 0, color: "bg-emerald-100 text-emerald-800" },
+            { id: 3, name: "TheSource Classic Tee", category: "Apparel", price: 550, cogs: 260, stock: 12, reorderAt: 5, lastRestock: "2026-12-10", isConsignment: true, isProfitShare: false, shareAmount: 0, color: "bg-blue-100 text-blue-800" },
+            { id: 4, name: "Canvas Tote Bag", category: "Accessories", price: 320, cogs: 140, stock: 8, reorderAt: 4, lastRestock: "2026-12-12", isConsignment: true, isProfitShare: false, shareAmount: 0, color: "bg-purple-100 text-purple-800" }
         ];
         let consignmentSales = [
-            { id: 101, productId: 3, productName: "TheSource Classic Tee", qty: 2, amountOwed: 520, dateSold: "2026-12-15", paid: false }
+            { id: 101, productId: 3, productName: "TheSource Classic Tee", type: "Consignment", qty: 2, amountOwed: 520, dateSold: "2026-12-15", paid: false }
         ];
         let supplierPayments = [];
         let customers = [
@@ -840,8 +933,10 @@
         let selectedReportMonth = new Date().toISOString().slice(0, 7);
         let pendingDeleteProductId = null;
         let pendingDeleteConsignmentId = null;
+        let pendingDeleteSupplierPaymentId = null;
         let pendingDeleteCustomerId = null;
         let pendingDeleteTransactionId = null;
+        let pendingDeleteSalesItemProductId = null;
 
         // ---- Persistent Storage (localStorage) + Google Apps Script Cloud Sync ----
         const STORAGE_KEY = 'thesource_pos_data_v2';
@@ -1306,8 +1401,22 @@
                         id: Date.now() + Math.floor(Math.random() * 1000),
                         productId: prod.id,
                         productName: prod.name,
+                        type: 'Consignment',
                         qty: item.qty,
                         amountOwed: lineCogs,
+                        dateSold: todayStr(),
+                        paid: false
+                    });
+                }
+
+                if (prod && prod.isProfitShare && (prod.shareAmount || 0) > 0) {
+                    consignmentSales.unshift({
+                        id: Date.now() + Math.floor(Math.random() * 1000) + 1,
+                        productId: prod.id,
+                        productName: prod.name,
+                        type: 'Partner Payout',
+                        qty: item.qty,
+                        amountOwed: (prod.shareAmount || 0) * item.qty,
                         dateSold: todayStr(),
                         paid: false
                     });
@@ -1475,6 +1584,7 @@
                         <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">
                             ${p.name}
                             ${p.isConsignment ? `<span class="ml-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Consignment</span>` : ''}
+                            ${p.isProfitShare ? `<span class="ml-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Partner ₱${(p.shareAmount || 0).toFixed(0)}</span>` : ''}
                         </td>
                         <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">${p.category}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">₱${(p.cogs || 0).toFixed(2)}</td>
@@ -1514,11 +1624,17 @@
 
             const consTbody = document.getElementById('consignment-tbody');
             if (consignmentSales.length === 0) {
-                consTbody.innerHTML = `<tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">No consignment items sold yet.</td></tr>`;
+                consTbody.innerHTML = `<tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">No consignment or partner-share items sold yet.</td></tr>`;
             } else {
-                consTbody.innerHTML = consignmentSales.map(c => `
+                consTbody.innerHTML = consignmentSales.map(c => {
+                    const isPartner = c.type === 'Partner Payout' || c.type === 'Supplier Share';
+                    const typeBadge = isPartner
+                        ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700">Partner Payout</span>`
+                        : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">Consignment</span>`;
+                    return `
                     <tr class="hover:bg-gray-50 transition">
                         <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${c.productName}</td>
+                        <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">${typeBadge}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${c.dateSold}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-center font-medium text-gray-800">${c.qty}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">₱${c.amountOwed.toFixed(2)}</td>
@@ -1536,20 +1652,34 @@
                             <button onclick="openDeleteConsignmentModal(${c.id})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
                         </td>
                     </tr>
-                `).join('');
+                `;
+                }).join('');
             }
 
             const payTbody = document.getElementById('payments-tbody');
             if (supplierPayments.length === 0) {
-                payTbody.innerHTML = `<tr><td colspan="3" class="px-5 py-6 text-center text-gray-400">No payments recorded yet.</td></tr>`;
+                payTbody.innerHTML = `<tr><td colspan="5" class="px-5 py-6 text-center text-gray-400">No payments recorded yet.</td></tr>`;
             } else {
-                payTbody.innerHTML = supplierPayments.map(p => `
+                payTbody.innerHTML = supplierPayments.map(p => {
+                    const tag = (p.type === 'Partner Payout' || p.type === 'Supplier Share') ? 'Partner Payout' : 'Consignment Payout';
+                    const tagClass = tag === 'Partner Payout'
+                        ? 'bg-blue-50 text-blue-700'
+                        : 'bg-indigo-50 text-indigo-700';
+                    return `
                     <tr class="hover:bg-gray-50 transition">
                         <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${p.date}</td>
+                        <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${tagClass}">${tag}</span>
+                        </td>
                         <td class="px-4 sm:px-5 py-3.5 text-gray-600">${p.note || '—'}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-emerald-700 whitespace-nowrap">₱${p.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
+                            <button onclick="openEditSupplierPaymentModal(${p.id})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
+                            <button onclick="openDeleteSupplierPaymentModal(${p.id})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
+                        </td>
                     </tr>
-                `).join('');
+                `;
+                }).join('');
             }
         }
 
@@ -1557,13 +1687,16 @@
             const item = consignmentSales.find(c => c.id === id);
             if (!item || item.paid) return;
             item.paid = true;
+            const isPartner = item.type === 'Partner Payout' || item.type === 'Supplier Share';
             supplierPayments.unshift({
                 id: Date.now(),
                 date: todayStr(),
+                type: isPartner ? 'Partner Payout' : 'Consignment Payout',
                 amount: item.amountOwed,
-                note: `Consignment payout: ${item.productName} (x${item.qty})`
+                note: `${isPartner ? 'Partner payout' : 'Consignment payout'}: ${item.productName} (x${item.qty})`
             });
             renderSuppliers();
+            renderReports();
             saveData();
             showToast(`Marked paid & logged ₱${item.amountOwed.toFixed(2)} for ${item.productName}!`);
         }
@@ -1591,15 +1724,23 @@
 
             const totalRev = salesHistory.reduce((s, r) => s + r.total, 0);
             const totalCogs = salesHistory.reduce((s, r) => s + (r.cogsTotal || 0), 0);
-            const totalProfit = totalRev - totalCogs;
+            // Partner Payouts are deducted on top of COGS; Consignment Payouts settle COGS (not double-deducted)
+            const partnerPayouts = supplierPayments
+                .filter(p => p.type === 'Partner Payout' || p.type === 'Supplier Share')
+                .reduce((s, p) => s + (p.amount || 0), 0);
             const totalUnits = salesHistory.reduce((s, r) => s + r.qty, 0);
 
             const monthRev = monthTx.length > 0 ? monthTx.reduce((s, t) => s + (t.total || 0), 0) : totalRev;
+            const netProfit = monthRev - totalCogs - partnerPayouts;
             const prevRev = prevMonthTx.reduce((s, t) => s + (t.total || 0), 0);
 
             document.getElementById('report-revenue').innerText = `₱${monthRev.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
             document.getElementById('report-cogs').innerText = `₱${totalCogs.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
-            document.getElementById('report-profit').innerText = `₱${totalProfit.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+            const payoutsEl = document.getElementById('report-payouts');
+            if (payoutsEl) payoutsEl.innerText = `₱${partnerPayouts.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+            const profitEl = document.getElementById('report-profit');
+            profitEl.innerText = `₱${netProfit.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+            profitEl.className = `text-lg sm:text-xl font-bold mt-1 ${netProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}`;
             document.getElementById('report-units').innerText = totalUnits;
             document.getElementById('report-tx').innerText = monthTx.length > 0 ? monthTx.length : totalTransactions;
 
@@ -1659,7 +1800,7 @@
             const tbody = document.getElementById('report-tbody');
             const sorted = [...salesHistory].sort((a, b) => b.total - a.total);
             tbody.innerHTML = sorted.length === 0
-                ? `<tr><td colspan="4" class="px-5 py-6 text-center text-gray-400">No sales recorded yet.</td></tr>`
+                ? `<tr><td colspan="5" class="px-5 py-6 text-center text-gray-400">No sales recorded yet.</td></tr>`
                 : sorted.map(r => {
                 const p = products.find(item => item.id === r.productId) || { name: 'Unknown', category: '-' };
                 return `
@@ -1668,6 +1809,10 @@
                         <td class="px-4 sm:px-5 py-3.5 text-gray-600">${p.category}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-center font-semibold text-gray-800">${r.qty}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-gray-900">₱${r.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
+                            <button onclick="openEditSalesItemModal(${r.productId})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
+                            <button onclick="openDeleteSalesItemModal(${r.productId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
+                        </td>
                     </tr>
                 `;
             }).join('');
@@ -1720,6 +1865,13 @@
             input.classList.toggle('hidden', !isNew);
             input.required = isNew;
         }
+        function toggleProfitShareInput() {
+            const checked = document.getElementById('prod-profitshare').checked;
+            const wrap = document.getElementById('prod-share-wrap');
+            const input = document.getElementById('prod-share-amount');
+            wrap.classList.toggle('hidden', !checked);
+            input.required = checked;
+        }
         function openProductModal() {
             document.getElementById('product-modal-title').innerText = 'Add New Product';
             document.getElementById('prod-save-btn').innerText = 'Save Product';
@@ -1731,6 +1883,9 @@
             document.getElementById('prod-reorder').value = '5';
             document.getElementById('prod-restock').value = todayStr();
             document.getElementById('prod-consignment').checked = false;
+            document.getElementById('prod-profitshare').checked = false;
+            document.getElementById('prod-share-amount').value = '';
+            toggleProfitShareInput();
             document.getElementById('prod-category-new').value = '';
             populateCategoryDropdown('');
             document.getElementById('product-modal').classList.remove('hidden');
@@ -1749,6 +1904,9 @@
             document.getElementById('prod-reorder').value = p.reorderAt ?? 5;
             document.getElementById('prod-restock').value = p.lastRestock || todayStr();
             document.getElementById('prod-consignment').checked = !!p.isConsignment;
+            document.getElementById('prod-profitshare').checked = !!p.isProfitShare;
+            document.getElementById('prod-share-amount').value = p.shareAmount || '';
+            toggleProfitShareInput();
             document.getElementById('prod-category-new').value = '';
             populateCategoryDropdown(p.category);
             document.getElementById('product-modal').classList.remove('hidden');
@@ -1772,6 +1930,8 @@
             const reorderAt = parseInt(document.getElementById('prod-reorder').value) || 0;
             const lastRestock = document.getElementById('prod-restock').value;
             const isConsignment = document.getElementById('prod-consignment').checked;
+            const isProfitShare = document.getElementById('prod-profitshare').checked;
+            const shareAmount = isProfitShare ? (parseFloat(document.getElementById('prod-share-amount').value) || 0) : 0;
 
             if (!category) return;
             if (!categories.includes(category)) categories.push(category);
@@ -1787,12 +1947,14 @@
                     prod.reorderAt = reorderAt;
                     prod.lastRestock = lastRestock;
                     prod.isConsignment = isConsignment;
+                    prod.isProfitShare = isProfitShare;
+                    prod.shareAmount = shareAmount;
                 }
                 showToast(`Updated "${name}"!`);
             } else {
                 const colors = ["bg-blue-100 text-blue-800", "bg-emerald-100 text-emerald-800", "bg-amber-100 text-amber-800", "bg-purple-100 text-purple-800"];
                 const color = colors[Math.floor(Math.random() * colors.length)];
-                products.push({ id: Date.now(), name, category, price, cogs, stock, reorderAt, lastRestock, isConsignment, color });
+                products.push({ id: Date.now(), name, category, price, cogs, stock, reorderAt, lastRestock, isConsignment, isProfitShare, shareAmount, color });
                 showToast(`Added "${name}" to inventory!`);
             }
 
@@ -1824,13 +1986,34 @@
             showToast(p ? `Deleted "${p.name}".` : 'Product deleted.');
         }
 
-        // Supplier Payment Modal Handlers
+        // Supplier Payment Modal Handlers (Add / Edit / Delete)
         function openPaymentModal() {
+            document.getElementById('payment-modal-title').innerText = 'Record Supplier Payment';
+            document.getElementById('pay-save-btn').innerText = 'Save Payment';
+            document.getElementById('pay-edit-id').value = '';
+            document.getElementById('pay-type').value = 'Consignment Payout';
+            document.getElementById('pay-consignment-wrap').classList.remove('hidden');
+            document.getElementById('pay-amount').value = '';
+            document.getElementById('pay-note').value = '';
             document.getElementById('pay-date').value = todayStr();
             const consSelect = document.getElementById('pay-consignment');
             const unpaid = consignmentSales.filter(c => !c.paid);
-            consSelect.innerHTML = `<option value="">None (General consignment payment)</option>` +
-                unpaid.map(c => `<option value="${c.id}">${c.productName} (x${c.qty}) — ₱${c.amountOwed.toFixed(2)}</option>`).join('');
+            consSelect.innerHTML = `<option value="">None (General consignment / partner payment)</option>` +
+                unpaid.map(c => `<option value="${c.id}">[${c.type || 'Consignment'}] ${c.productName} (x${c.qty}) — ₱${c.amountOwed.toFixed(2)}</option>`).join('');
+            document.getElementById('payment-modal').classList.remove('hidden');
+            document.getElementById('payment-modal').classList.add('flex');
+        }
+        function openEditSupplierPaymentModal(id) {
+            const p = supplierPayments.find(item => item.id === id);
+            if (!p) return;
+            document.getElementById('payment-modal-title').innerText = 'Edit Supplier Payment';
+            document.getElementById('pay-save-btn').innerText = 'Update Payment';
+            document.getElementById('pay-edit-id').value = p.id;
+            document.getElementById('pay-type').value = (p.type === 'Partner Payout' || p.type === 'Supplier Share') ? 'Partner Payout' : 'Consignment Payout';
+            document.getElementById('pay-consignment-wrap').classList.add('hidden');
+            document.getElementById('pay-amount').value = p.amount.toFixed(2);
+            document.getElementById('pay-date').value = p.date || todayStr();
+            document.getElementById('pay-note').value = p.note || '';
             document.getElementById('payment-modal').classList.remove('hidden');
             document.getElementById('payment-modal').classList.add('flex');
         }
@@ -1839,8 +2022,10 @@
             if (!id) return;
             const item = consignmentSales.find(c => c.id == id);
             if (item) {
+                const isPartner = item.type === 'Partner Payout' || item.type === 'Supplier Share';
+                document.getElementById('pay-type').value = isPartner ? 'Partner Payout' : 'Consignment Payout';
                 document.getElementById('pay-amount').value = item.amountOwed.toFixed(2);
-                document.getElementById('pay-note').value = `Consignment payout: ${item.productName} (x${item.qty})`;
+                document.getElementById('pay-note').value = `${isPartner ? 'Partner payout' : 'Consignment payout'}: ${item.productName} (x${item.qty})`;
             }
         }
         function closePaymentModal() {
@@ -1849,22 +2034,64 @@
         }
         function saveSupplierPayment(e) {
             e.preventDefault();
-            const consignmentId = document.getElementById('pay-consignment').value;
+            const editId = document.getElementById('pay-edit-id').value;
+            const type = document.getElementById('pay-type').value;
             const amount = parseFloat(document.getElementById('pay-amount').value);
             const date = document.getElementById('pay-date').value;
             const note = document.getElementById('pay-note').value.trim();
 
+            if (editId) {
+                const p = supplierPayments.find(item => item.id == editId);
+                if (p) {
+                    p.type = type;
+                    p.amount = amount;
+                    p.date = date;
+                    p.note = note;
+                }
+                renderSuppliers();
+                renderReports();
+                closePaymentModal();
+                e.target.reset();
+                saveData();
+                showToast('Supplier payment updated!');
+                return;
+            }
+
+            const consignmentId = document.getElementById('pay-consignment').value;
             if (consignmentId) {
                 const item = consignmentSales.find(c => c.id == consignmentId);
                 if (item) item.paid = true;
             }
 
-            supplierPayments.unshift({ id: Date.now(), date, amount, note });
+            supplierPayments.unshift({ id: Date.now(), date, type, amount, note });
             renderSuppliers();
+            renderReports();
             closePaymentModal();
             e.target.reset();
             saveData();
-            showToast(`Recorded ₱${amount.toFixed(2)} payment!`);
+            showToast(`Recorded ₱${amount.toFixed(2)} ${type}!`);
+        }
+        function openDeleteSupplierPaymentModal(id) {
+            const p = supplierPayments.find(item => item.id === id);
+            if (!p) return;
+            pendingDeleteSupplierPaymentId = id;
+            document.getElementById('delete-supplier-payment-summary').innerText = `₱${p.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })} (${p.date})`;
+            document.getElementById('delete-supplier-payment-modal').classList.remove('hidden');
+            document.getElementById('delete-supplier-payment-modal').classList.add('flex');
+        }
+        function closeDeleteSupplierPaymentModal() {
+            pendingDeleteSupplierPaymentId = null;
+            document.getElementById('delete-supplier-payment-modal').classList.add('hidden');
+            document.getElementById('delete-supplier-payment-modal').classList.remove('flex');
+        }
+        function confirmDeleteSupplierPayment() {
+            if (pendingDeleteSupplierPaymentId === null) return;
+            supplierPayments = supplierPayments.filter(item => item.id !== pendingDeleteSupplierPaymentId);
+            closeDeleteSupplierPaymentModal();
+            renderSuppliers();
+            renderReports();
+            saveData();
+            showToast('Supplier payment deleted.');
         }
 
         // Consignment Delete Modal Handlers
@@ -1887,7 +2114,62 @@
             closeDeleteConsignmentModal();
             renderSuppliers();
             saveData();
-            showToast('Consignment entry deleted.');
+            showToast('Entry deleted.');
+        }
+
+        // Items Sold Breakdown Edit / Delete Modal Handlers
+        function openEditSalesItemModal(productId) {
+            const entry = salesHistory.find(r => r.productId === productId);
+            if (!entry) return;
+            const prod = products.find(p => p.id === productId);
+            document.getElementById('sales-item-product-id').value = productId;
+            document.getElementById('sales-item-name').innerText = prod ? prod.name : 'Unknown Product';
+            document.getElementById('sales-item-qty').value = entry.qty;
+            document.getElementById('sales-item-total').value = (entry.total || 0).toFixed(2);
+            document.getElementById('sales-item-cogs').value = (entry.cogsTotal || 0).toFixed(2);
+            document.getElementById('sales-item-modal').classList.remove('hidden');
+            document.getElementById('sales-item-modal').classList.add('flex');
+        }
+        function closeSalesItemModal() {
+            document.getElementById('sales-item-modal').classList.add('hidden');
+            document.getElementById('sales-item-modal').classList.remove('flex');
+        }
+        function saveSalesItemEdit(e) {
+            e.preventDefault();
+            const productId = Number(document.getElementById('sales-item-product-id').value);
+            const entry = salesHistory.find(r => r.productId === productId);
+            if (!entry) return;
+            entry.qty = parseInt(document.getElementById('sales-item-qty').value, 10) || 0;
+            entry.total = parseFloat(document.getElementById('sales-item-total').value) || 0;
+            entry.cogsTotal = parseFloat(document.getElementById('sales-item-cogs').value) || 0;
+            closeSalesItemModal();
+            renderReports();
+            renderPOSGrid();
+            saveData();
+            showToast('Item sold entry updated!');
+        }
+        function openDeleteSalesItemModal(productId) {
+            const entry = salesHistory.find(r => r.productId === productId);
+            if (!entry) return;
+            const prod = products.find(p => p.id === productId);
+            pendingDeleteSalesItemProductId = productId;
+            document.getElementById('delete-sales-item-name').innerText = prod ? prod.name : 'Unknown Product';
+            document.getElementById('delete-sales-item-modal').classList.remove('hidden');
+            document.getElementById('delete-sales-item-modal').classList.add('flex');
+        }
+        function closeDeleteSalesItemModal() {
+            pendingDeleteSalesItemProductId = null;
+            document.getElementById('delete-sales-item-modal').classList.add('hidden');
+            document.getElementById('delete-sales-item-modal').classList.remove('flex');
+        }
+        function confirmDeleteSalesItem() {
+            if (pendingDeleteSalesItemProductId === null) return;
+            salesHistory = salesHistory.filter(r => r.productId !== pendingDeleteSalesItemProductId);
+            closeDeleteSalesItemModal();
+            renderReports();
+            renderPOSGrid();
+            saveData();
+            showToast('Item sold entry deleted.');
         }
 
         // Customer Modal Handlers (Add / Edit / Delete)
@@ -2081,6 +2363,10 @@
                     profit.toFixed(2)
                 ]);
             });
+            const partnerPayouts = supplierPayments
+                .filter(p => p.type === 'Partner Payout' || p.type === 'Supplier Share')
+                .reduce((s, p) => s + (p.amount || 0), 0);
+            rows.push(['', '', '', '', 'Partner Payouts', (-partnerPayouts).toFixed(2)]);
             const csv = rows.map(row => row.join(',')).join('\n');
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
