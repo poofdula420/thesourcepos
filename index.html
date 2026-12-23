@@ -247,6 +247,7 @@
                                     <th class="px-4 sm:px-5 py-3.5">Stock</th>
                                     <th class="px-4 sm:px-5 py-3.5">Last Restock</th>
                                     <th class="px-4 sm:px-5 py-3.5">Status</th>
+                                    <th class="px-4 sm:px-5 py-3.5">Last Update</th>
                                     <th class="px-4 sm:px-5 py-3.5 text-right">Actions</th>
                                 </tr>
                             </thead>
@@ -596,6 +597,7 @@
             </div>
             <form onsubmit="saveProduct(event)" class="space-y-4">
                 <input type="hidden" id="prod-edit-id" value="">
+                <input type="hidden" id="prod-stock-action" value="">
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Product Name</label>
                     <input type="text" id="prod-name" required placeholder="e.g., Iced Matcha Latte"
@@ -625,7 +627,29 @@
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 mb-1">Stock Count</label>
                         <input type="number" id="prod-stock" required placeholder="25"
-                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        <!-- Add / Edit Stock Controls (Shown only when editing an existing product) -->
+                        <div id="prod-stock-controls" class="hidden mt-1.5 space-y-2">
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="toggleAddStockPanel()" id="btn-stock-add"
+                                    class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition">
+                                    Add
+                                </button>
+                                <button type="button" onclick="enableStockEdit()" id="btn-stock-edit"
+                                    class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200 hover:bg-gray-200 transition">
+                                    Edit
+                                </button>
+                            </div>
+                            <div id="add-stock-panel" class="hidden p-2 bg-blue-50/70 border border-blue-200 rounded-xl flex items-center gap-1.5">
+                                <input type="number" id="prod-add-qty" min="1" placeholder="Qty"
+                                    class="w-full px-2.5 py-1.5 bg-white border border-blue-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                                <button type="button" onclick="applyAddStock()"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white whitespace-nowrap">
+                                    Apply
+                                </button>
+                            </div>
+                            <p id="stock-mode-hint" class="hidden text-[10px] text-gray-500 font-medium"></p>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 mb-1">Reorder Threshold</label>
@@ -1020,10 +1044,10 @@
         // Core State
         let categories = [];
         let products = [
-            { id: 1, name: "Signature Cold Brew", category: "Beverages", price: 140, cogs: 55, stock: 24, reorderAt: 5, lastRestock: "2026-12-18", isConsignment: false, isProfitShare: false, shareAmount: 0, color: "bg-amber-100 text-amber-800" },
-            { id: 2, name: "Iced Matcha Latte", category: "Beverages", price: 165, cogs: 70, stock: 18, reorderAt: 5, lastRestock: "2026-12-19", isConsignment: false, isProfitShare: false, shareAmount: 0, color: "bg-emerald-100 text-emerald-800" },
-            { id: 3, name: "TheSource Classic Tee", category: "Apparel", price: 550, cogs: 260, stock: 12, reorderAt: 5, lastRestock: "2026-12-10", isConsignment: true, isProfitShare: false, shareAmount: 0, color: "bg-blue-100 text-blue-800" },
-            { id: 4, name: "Canvas Tote Bag", category: "Accessories", price: 320, cogs: 140, stock: 8, reorderAt: 4, lastRestock: "2026-12-12", isConsignment: true, isProfitShare: false, shareAmount: 0, color: "bg-purple-100 text-purple-800" }
+            { id: 1, name: "Signature Cold Brew", category: "Beverages", price: 140, cogs: 55, stock: 24, reorderAt: 5, lastRestock: "2026-12-18", lastUpdate: "", isConsignment: false, isProfitShare: false, shareAmount: 0, color: "bg-amber-100 text-amber-800" },
+            { id: 2, name: "Iced Matcha Latte", category: "Beverages", price: 165, cogs: 70, stock: 18, reorderAt: 5, lastRestock: "2026-12-19", lastUpdate: "", isConsignment: false, isProfitShare: false, shareAmount: 0, color: "bg-emerald-100 text-emerald-800" },
+            { id: 3, name: "TheSource Classic Tee", category: "Apparel", price: 550, cogs: 260, stock: 12, reorderAt: 5, lastRestock: "2026-12-10", lastUpdate: "", isConsignment: true, isProfitShare: false, shareAmount: 0, color: "bg-blue-100 text-blue-800" },
+            { id: 4, name: "Canvas Tote Bag", category: "Accessories", price: 320, cogs: 140, stock: 8, reorderAt: 4, lastRestock: "2026-12-12", lastUpdate: "", isConsignment: true, isProfitShare: false, shareAmount: 0, color: "bg-purple-100 text-purple-800" }
         ];
         let consignmentSales = [
             { id: 101, productId: 3, productName: "TheSource Classic Tee", type: "Consignment", qty: 2, amountOwed: 520, dateSold: "2026-12-15", paid: false }
@@ -1055,6 +1079,7 @@
         let pendingDeleteCustomerId = null;
         let pendingDeleteTransactionId = null;
         let pendingDeleteSalesItemProductId = null;
+        let originalEditStock = 0;
 
         // ---- Persistent Storage (localStorage) + Google Apps Script Cloud Sync ----
         const STORAGE_KEY = 'thesource_pos_data_v2';
@@ -1069,7 +1094,6 @@
         function isTransactionPending(tx) {
             if (!tx || tx.paymentMethod !== 'Credit') return false;
             if (tx.paid === true) return false;
-            // Fallback check against creditSales for legacy entries
             const matched = creditSales.find(cs =>
                 cs.transactionId === tx.id ||
                 (cs.customerId == tx.customerId && cs.date === tx.date && Math.abs((cs.amount || 0) - (tx.total || 0)) < 0.01)
@@ -1078,7 +1102,7 @@
             return tx.paid === false;
         }
 
-        // Parse items array from a transaction (supports both structured tx.items and legacy itemsSummary strings)
+        // Parse items array from a transaction
         function parseTransactionItems(tx) {
             if (tx && Array.isArray(tx.items) && tx.items.length > 0) {
                 return tx.items.map(it => ({ ...it }));
@@ -1211,7 +1235,6 @@
                     return;
                 }
             } catch (networkErr) {
-                // Offline or sandboxed preview fallback
                 if (!savedPin || entered === savedPin) {
                     verified = true;
                 } else {
@@ -1282,7 +1305,6 @@
             };
         }
 
-        // Strict overwrite of current device state from cloud payload
         function applyPayload(data) {
             if (!data || typeof data !== 'object') return;
             categories = Array.isArray(data.categories) ? data.categories : [];
@@ -1328,7 +1350,6 @@
             }
         }
 
-        // Force-save ALL current device data (including all transactions) to Google Sheets
         async function pushToCloud(showMessage = false, notifyOnAuto = false) {
             const { url, pin } = getSyncConfig();
             if (!url || !pin) {
@@ -1368,7 +1389,6 @@
             }
         }
 
-        // Retrieve Google Sheet contents and strictly OVERWRITE current device data
         async function pullFromCloud(showMessage = false) {
             const { url, pin } = getSyncConfig();
             if (!url || !pin) {
@@ -1739,7 +1759,6 @@
             }).join('');
         }
 
-        // Helper to record items into salesHistory (kept in sync for legacy compatibility)
         function addItemsToSalesHistory(txItems) {
             txItems.forEach(item => {
                 const lineTotal = item.lineTotal !== undefined ? item.lineTotal : (item.price * item.qty);
@@ -1773,7 +1792,6 @@
             const txItems = [];
 
             cart.forEach(item => {
-                // Always deduct inventory immediately upon purchase (including Credit)
                 const prod = products.find(p => p.id === item.id);
                 if (prod) prod.stock -= item.qty;
 
@@ -2004,11 +2022,11 @@
                 customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
         }
 
-        // Render Inventory Table
+        // Render Inventory Table (+5 Stock replaced with Last Update column right beside Status)
         function renderInventory() {
             const tbody = document.getElementById('inventory-tbody');
             if (products.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="10" class="px-5 py-8 text-center text-gray-400">No products yet. Click <strong>Add Product</strong> to get started.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="11" class="px-5 py-8 text-center text-gray-400">No products yet. Click <strong>Add Product</strong> to get started.</td></tr>`;
                 return;
             }
             tbody.innerHTML = products.map((p, idx) => {
@@ -2043,26 +2061,14 @@
                         <td class="px-4 sm:px-5 py-3.5 font-bold text-gray-900">${p.stock}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${p.lastRestock || '—'}</td>
                         <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">${statusBadge}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${p.lastUpdate || '—'}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
-                            <button onclick="restockItem(${p.id})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2 py-1 rounded-lg hover:bg-blue-50 transition">+5 Stock</button>
                             <button onclick="openEditProductModal(${p.id})" class="text-xs font-semibold text-gray-700 hover:text-gray-900 px-2 py-1 rounded-lg hover:bg-gray-100 transition">Edit</button>
                             <button onclick="openDeleteProductModal(${p.id})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
                         </td>
                     </tr>
                 `;
             }).join('');
-        }
-
-        function restockItem(id) {
-            const p = products.find(item => item.id === id);
-            if (p) {
-                p.stock += 5;
-                p.lastRestock = todayStr();
-                renderInventory();
-                renderPOSGrid();
-                saveData();
-                showToast(`Added +5 stock to ${p.name} (Restock date updated)`);
-            }
         }
 
         // Render Suppliers & Consignment View
@@ -2158,7 +2164,7 @@
             renderReports();
         }
 
-        // Render Reports (Single Source of Truth: calculated directly from paid transactions for selected month)
+        // Render Reports
         function renderReports() {
             const currentMonth = selectedReportMonth || todayStr().slice(0, 7);
             const [yr, mo] = currentMonth.split('-').map(Number);
@@ -2177,7 +2183,6 @@
             const unpaidCredits = creditSales.filter(c => !c.paid);
             const pendingPaymentTotal = unpaidCredits.reduce((s, c) => s + (c.amount || 0), 0);
 
-            // Compute breakdown, revenue, COGS, and units sold strictly from paidMonthTx
             const breakdown = computeMonthlyBreakdown(paidMonthTx);
             const monthRev = paidMonthTx.reduce((s, t) => s + (t.total || 0), 0);
             const totalCogs = breakdown.reduce((s, r) => s + (r.cogsTotal || 0), 0);
@@ -2227,7 +2232,6 @@
                 }
             }
 
-            // Build Daily Sales Graph for selected month (paid revenue only)
             const daysInMonth = new Date(yr, mo, 0).getDate();
             const dailyTotals = Array(daysInMonth).fill(0);
             paidMonthTx.forEach(t => {
@@ -2256,7 +2260,6 @@
                 }).join('');
             }
 
-            // Render Items Sold Breakdown strictly from paidMonthTx
             const tbody = document.getElementById('report-tbody');
             const sorted = [...breakdown].sort((a, b) => b.total - a.total);
             tbody.innerHTML = sorted.length === 0
@@ -2364,6 +2367,66 @@
             document.getElementById('transaction-breakdown-modal').classList.remove('flex');
         }
 
+        // Stock Count Locking / Add / Edit helpers for Edit Product Modal
+        function lockStockInput(locked) {
+            const stockInput = document.getElementById('prod-stock');
+            stockInput.readOnly = locked;
+            if (locked) {
+                stockInput.classList.add('bg-gray-100', 'text-gray-500', 'cursor-not-allowed');
+                stockInput.classList.remove('bg-white', 'text-gray-900');
+            } else {
+                stockInput.classList.remove('bg-gray-100', 'text-gray-500', 'cursor-not-allowed');
+                stockInput.classList.add('bg-white', 'text-gray-900');
+            }
+        }
+
+        function toggleAddStockPanel() {
+            const panel = document.getElementById('add-stock-panel');
+            const hint = document.getElementById('stock-mode-hint');
+            const isOpening = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !isOpening);
+            lockStockInput(true);
+            if (isOpening) {
+                document.getElementById('prod-add-qty').value = '';
+                document.getElementById('prod-add-qty').focus();
+                hint.innerText = 'Enter units to add (updates Last Restock date).';
+                hint.classList.remove('hidden');
+            } else {
+                hint.classList.add('hidden');
+            }
+        }
+
+        function applyAddStock() {
+            const addQty = parseInt(document.getElementById('prod-add-qty').value, 10);
+            if (isNaN(addQty) || addQty <= 0) {
+                showToast('Enter a valid quantity to add.');
+                return;
+            }
+            const stockInput = document.getElementById('prod-stock');
+            const currentVal = parseInt(stockInput.value, 10) || 0;
+            stockInput.value = currentVal + addQty;
+            document.getElementById('prod-restock').value = todayStr();
+            document.getElementById('prod-stock-action').value = 'add';
+            document.getElementById('add-stock-panel').classList.add('hidden');
+            const hint = document.getElementById('stock-mode-hint');
+            hint.innerText = `+${addQty} queued — click Update Product to save & update Last Restock.`;
+            hint.classList.remove('hidden');
+            hint.className = 'text-[10px] text-blue-600 font-semibold';
+        }
+
+        function enableStockEdit() {
+            document.getElementById('add-stock-panel').classList.add('hidden');
+            lockStockInput(false);
+            document.getElementById('prod-stock-action').value = 'edit';
+            const stockInput = document.getElementById('prod-stock');
+            stockInput.focus();
+            stockInput.select();
+            const hint = document.getElementById('stock-mode-hint');
+            hint.innerText = 'Manual edit enabled — updates Last Update date on save.';
+            hint.className = 'text-[10px] text-amber-700 font-medium';
+            hint.classList.remove('hidden');
+        }
+
         // Product Modal Handlers (Add / Edit / Delete)
         function populateCategoryDropdown(selectedCat = '') {
             const sel = document.getElementById('prod-category-select');
@@ -2397,10 +2460,15 @@
             document.getElementById('product-modal-title').innerText = 'Add New Product';
             document.getElementById('prod-save-btn').innerText = 'Save Product';
             document.getElementById('prod-edit-id').value = '';
+            document.getElementById('prod-stock-action').value = '';
             document.getElementById('prod-name').value = '';
             document.getElementById('prod-price').value = '';
             document.getElementById('prod-cogs').value = '';
             document.getElementById('prod-stock').value = '';
+            lockStockInput(false);
+            document.getElementById('prod-stock-controls').classList.add('hidden');
+            document.getElementById('add-stock-panel').classList.add('hidden');
+            document.getElementById('stock-mode-hint').classList.add('hidden');
             document.getElementById('prod-reorder').value = '5';
             document.getElementById('prod-restock').value = todayStr();
             document.getElementById('prod-consignment').checked = false;
@@ -2415,13 +2483,19 @@
         function openEditProductModal(id) {
             const p = products.find(item => item.id === id);
             if (!p) return;
+            originalEditStock = p.stock;
             document.getElementById('product-modal-title').innerText = 'Edit Product';
             document.getElementById('prod-save-btn').innerText = 'Update Product';
             document.getElementById('prod-edit-id').value = p.id;
+            document.getElementById('prod-stock-action').value = '';
             document.getElementById('prod-name').value = p.name;
             document.getElementById('prod-price').value = p.price;
             document.getElementById('prod-cogs').value = p.cogs || 0;
             document.getElementById('prod-stock').value = p.stock;
+            lockStockInput(true);
+            document.getElementById('prod-stock-controls').classList.remove('hidden');
+            document.getElementById('add-stock-panel').classList.add('hidden');
+            document.getElementById('stock-mode-hint').classList.add('hidden');
             document.getElementById('prod-reorder').value = p.reorderAt ?? 5;
             document.getElementById('prod-restock').value = p.lastRestock || todayStr();
             document.getElementById('prod-consignment').checked = !!p.isConsignment;
@@ -2440,6 +2514,7 @@
         function saveProduct(e) {
             e.preventDefault();
             const editId = document.getElementById('prod-edit-id').value;
+            const stockAction = document.getElementById('prod-stock-action').value;
             const name = document.getElementById('prod-name').value.trim();
             const selVal = document.getElementById('prod-category-select').value;
             const category = selVal === '__new__'
@@ -2449,7 +2524,7 @@
             const cogs = parseFloat(document.getElementById('prod-cogs').value);
             const stock = parseInt(document.getElementById('prod-stock').value);
             const reorderAt = parseInt(document.getElementById('prod-reorder').value) || 0;
-            const lastRestock = document.getElementById('prod-restock').value;
+            let lastRestock = document.getElementById('prod-restock').value;
             const isConsignment = document.getElementById('prod-consignment').checked;
             const isProfitShare = document.getElementById('prod-profitshare').checked;
             const shareAmount = isProfitShare ? (parseFloat(document.getElementById('prod-share-amount').value) || 0) : 0;
@@ -2460,22 +2535,34 @@
             if (editId) {
                 const prod = products.find(p => p.id == editId);
                 if (prod) {
+                    const stockChanged = stock !== originalEditStock;
                     prod.name = name;
                     prod.category = category;
                     prod.price = price;
                     prod.cogs = cogs;
                     prod.stock = stock;
                     prod.reorderAt = reorderAt;
-                    prod.lastRestock = lastRestock;
+                    if (stockAction === 'add') {
+                        prod.lastRestock = todayStr();
+                    } else {
+                        prod.lastRestock = lastRestock;
+                    }
+                    if (stockAction === 'edit' || (stockChanged && stockAction !== 'add')) {
+                        prod.lastUpdate = todayStr();
+                    } else {
+                        prod.lastUpdate = todayStr();
+                    }
                     prod.isConsignment = isConsignment;
                     prod.isProfitShare = isProfitShare;
                     prod.shareAmount = shareAmount;
                 }
-                showToast(`Updated "${name}"!`);
+                showToast(stockAction === 'add'
+                    ? `Added stock to "${name}" & updated Last Restock!`
+                    : `Updated "${name}" (Last Update saved)!`);
             } else {
                 const colors = ["bg-blue-100 text-blue-800", "bg-emerald-100 text-emerald-800", "bg-amber-100 text-amber-800", "bg-purple-100 text-purple-800"];
                 const color = colors[Math.floor(Math.random() * colors.length)];
-                products.push({ id: Date.now(), name, category, price, cogs, stock, reorderAt, lastRestock, isConsignment, isProfitShare, shareAmount, color });
+                products.push({ id: Date.now(), name, category, price, cogs, stock, reorderAt, lastRestock, lastUpdate: '', isConsignment, isProfitShare, shareAmount, color });
                 showToast(`Added "${name}" to inventory!`);
             }
 
@@ -2638,7 +2725,7 @@
             showToast('Entry deleted.');
         }
 
-        // Items Sold Breakdown Edit / Delete Modal Handlers (auto-recalculates from unit price & COGS)
+        // Items Sold Breakdown Edit / Delete Modal Handlers
         function recalcSalesItemFields() {
             const qty = Math.max(0, parseInt(document.getElementById('sales-item-qty').value, 10) || 0);
             const unitPrice = parseFloat(document.getElementById('sales-item-unit-price').value) || 0;
@@ -2681,7 +2768,6 @@
             const newCogs = parseFloat(document.getElementById('sales-item-cogs').value) || 0;
             const currentMonth = selectedReportMonth || todayStr().slice(0, 7);
 
-            // Update matching paid transactions in the selected month so single source of truth stays accurate
             const matchingTxs = transactions.filter(t => {
                 if (!(t.date || '').startsWith(currentMonth) || isTransactionPending(t)) return false;
                 return parseTransactionItems(t).some(i => i.productId === productId);
@@ -2719,7 +2805,6 @@
                 }
             }
 
-            // Keep salesHistory in sync as well
             let entry = salesHistory.find(r => r.productId === productId);
             if (entry) {
                 entry.qty = newQty;
@@ -2761,12 +2846,10 @@
             const entry = breakdown.find(r => r.productId === targetProductId) || salesHistory.find(r => r.productId === targetProductId);
             const prod = products.find(p => p.id === targetProductId);
 
-            // 1. Restore inventory stock for the deleted item sold qty
             if (prod && entry && entry.qty > 0) {
                 prod.stock += entry.qty;
             }
 
-            // 2. Remove/update this item in matching transactions on the other side
             const updatedTransactions = [];
             transactions.forEach(tx => {
                 const txItems = parseTransactionItems(tx);
@@ -2802,8 +2885,6 @@
                 }
             });
             transactions = updatedTransactions;
-
-            // 3. Remove from salesHistory
             salesHistory = salesHistory.filter(r => r.productId !== targetProductId);
 
             closeDeleteSalesItemModal();
@@ -2902,7 +2983,7 @@
             showToast(cust ? `Deleted "${cust.name}".` : 'Contact deleted.');
         }
 
-        // Transaction Edit / Delete Modal Handlers (synced with Items Sold Breakdown, Credit & Inventory)
+        // Transaction Edit / Delete Modal Handlers
         function openEditTransactionModal(id) {
             const tx = transactions.find(t => t.id === id);
             if (!tx) return;
