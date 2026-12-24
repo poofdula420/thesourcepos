@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- TheSource POS v1.9.17 (Build 126) -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -71,6 +72,7 @@
                     Change Backend URL
                 </button>
             </form>
+            <p class="text-[10px] text-gray-400 font-medium">v1.9.17 (126)</p>
         </div>
     </div>
 
@@ -501,7 +503,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                         <div>
                             <h3 class="font-bold text-gray-900">Daily Sales Graph</h3>
-                            <p class="text-xs text-gray-500" id="report-graph-subtitle">Daily paid revenue for the selected month</p>
+                            <p class="text-xs text-gray-500" id="report-graph-subtitle">Daily paid revenue for <span id="report-month-label">the selected month</span></p>
                         </div>
                         <div class="text-xs text-gray-600 font-medium" id="report-graph-stats">Peak: ₱0.00</div>
                     </div>
@@ -512,7 +514,7 @@
                     </div>
                 </div>
 
-                <!-- Itemized Monthly Breakdown with COGS, Gross Profit & Reconciliation Footer -->
+                <!-- Itemized Monthly Breakdown with COGS, Gross Profit & Collapsible Reconciliation Footer -->
                 <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
                     <div class="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-2">
                         <h3 class="font-bold text-gray-900">Items Sold Breakdown</h3>
@@ -535,7 +537,7 @@
                                 <!-- Dynamically populated -->
                             </tbody>
                             <tfoot id="report-tfoot" class="bg-gray-50/80 border-t-2 border-gray-200 text-xs sm:text-sm">
-                                <!-- Dynamically populated reconciliation footer -->
+                                <!-- Dynamically populated collapsible reconciliation footer -->
                             </tfoot>
                         </table>
                     </div>
@@ -621,8 +623,8 @@
                         class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Secret PIN (matches SECRET_PIN in Code.gs)</label>
-                    <input type="password" id="sync-pin-input" placeholder="Enter your PIN (e.g., 1234)"
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Secret PIN (POST-verified, memory-only)</label>
+                    <input type="password" id="sync-pin-input" autocomplete="off" placeholder="Enter your PIN"
                         class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
                 <div class="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-[11px]">
@@ -637,6 +639,7 @@
                 </div>
                 <button type="button" onclick="saveSyncSettings()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Save & Sync</button>
             </div>
+            <p class="text-[10px] text-gray-400 text-center">Build: v1.9.17 (126)</p>
         </div>
     </div>
 
@@ -1212,6 +1215,31 @@
         const fmtPeso = (val) => `₱${Number(val || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         const isPartnerType = (t) => t === 'Partner Payout' || t === 'Supplier Share';
 
+        // Security C: HTML escaping & strict badge color allowlist to prevent XSS
+        const ALLOWED_BADGE_COLORS = new Set([
+            'bg-blue-100 text-blue-800',
+            'bg-emerald-100 text-emerald-800',
+            'bg-amber-100 text-amber-800',
+            'bg-purple-100 text-purple-800',
+            'bg-rose-100 text-rose-800',
+            'bg-slate-200 text-slate-800',
+            'bg-orange-100 text-orange-800',
+            'bg-cyan-100 text-cyan-800'
+        ]);
+
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function safeColorClass(cls) {
+            return ALLOWED_BADGE_COLORS.has(cls) ? cls : 'bg-blue-100 text-blue-800';
+        }
+
         // Core State
         let categories = [];
         let products = [
@@ -1254,14 +1282,50 @@
         let pendingDeleteSalesItemProductId = null;
         let originalEditStock = 0;
 
-        // ---- Persistent Storage (localStorage) + Google Apps Script Cloud Sync ----
+        // Collapsible reconciliation footer state (persisted via localStorage)
+        const REPORT_SUMMARY_EXPANDED_KEY = 'thesource_pos_report_summary_expanded';
+        let reportSummaryExpanded = false;
+        try {
+            reportSummaryExpanded = localStorage.getItem(REPORT_SUMMARY_EXPANDED_KEY) === 'true';
+        } catch (err) {
+            reportSummaryExpanded = false;
+        }
+
+        function toggleReportSummary() {
+            reportSummaryExpanded = !reportSummaryExpanded;
+            try {
+                localStorage.setItem(REPORT_SUMMARY_EXPANDED_KEY, String(reportSummaryExpanded));
+            } catch (err) {
+                console.error('Failed to persist report summary state:', err);
+            }
+            const detailRows = document.querySelectorAll('#report-tfoot .report-summary-detail');
+            detailRows.forEach(row => row.classList.toggle('hidden', !reportSummaryExpanded));
+            const toggleRow = document.getElementById('report-summary-toggle-row');
+            if (toggleRow) toggleRow.setAttribute('aria-expanded', String(reportSummaryExpanded));
+            const label = document.getElementById('report-summary-toggle-label');
+            if (label) label.innerText = reportSummaryExpanded ? 'Hide' : 'Details';
+            const chevron = document.getElementById('report-summary-chevron');
+            if (chevron) chevron.classList.toggle('rotate-180', reportSummaryExpanded);
+        }
+
+        // ---- Persistent Storage (localStorage) + POST-Only Google Apps Script Cloud Sync ----
         // Backend Web App URL is intentionally NOT hardcoded here so it stays out of public repos.
+        // Security C: PIN is kept in memory only (sessionPin) and any legacy stored PIN is purged.
         const STORAGE_KEY = 'thesource_pos_data_v2';
         const SYNC_URL_KEY = 'thesource_pos_sync_url';
-        const SYNC_PIN_KEY = 'thesource_pos_sync_pin';
+        const LEGACY_SYNC_PIN_KEY = 'thesource_pos_sync_pin';
         let sessionPin = '';
         let isUnlocked = false;
         let lastHiddenAt = 0;
+
+        function purgeLegacyPin() {
+            try {
+                localStorage.removeItem(LEGACY_SYNC_PIN_KEY);
+            } catch (err) {
+                console.error('Failed to purge legacy PIN:', err);
+            }
+        }
+        purgeLegacyPin();
 
         // Check if a transaction is an unpaid Credit sale
         function isTransactionPending(tx) {
@@ -1435,7 +1499,7 @@
         function getSyncConfig() {
             return {
                 url: (localStorage.getItem(SYNC_URL_KEY) || '').trim(),
-                pin: sessionPin || localStorage.getItem(SYNC_PIN_KEY) || ''
+                pin: sessionPin
             };
         }
 
@@ -1456,6 +1520,7 @@
         function lockPOS() {
             isUnlocked = false;
             sessionPin = '';
+            purgeLegacyPin();
             const screen = document.getElementById('pin-lock-screen');
             const input = document.getElementById('pin-lock-input');
             const urlWrap = document.getElementById('pin-lock-url-wrap');
@@ -1464,11 +1529,10 @@
             const err = document.getElementById('pin-lock-error');
             const subtitle = document.getElementById('pin-lock-subtitle');
             const savedUrl = (localStorage.getItem(SYNC_URL_KEY) || '').trim();
-            const savedPin = localStorage.getItem(SYNC_PIN_KEY) || '';
             if (subtitle) {
                 subtitle.innerText = !savedUrl
                     ? 'First-time setup: paste your Web App URL & PIN'
-                    : (savedPin ? 'Enter your PIN to unlock the terminal' : 'Enter your secret PIN (matches Code.gs)');
+                    : 'Enter your PIN to unlock the terminal';
             }
             if (urlWrap && urlInput && urlToggle) {
                 if (!savedUrl) {
@@ -1497,6 +1561,7 @@
             }, 100);
         }
 
+        // Security C: POST-only PIN verification with no offline unlock bypass
         async function unlockWithPin(e) {
             e.preventDefault();
             const input = document.getElementById('pin-lock-input');
@@ -1532,76 +1597,46 @@
             btn.disabled = true;
             btn.innerText = 'Checking...';
 
-            const savedPin = localStorage.getItem(SYNC_PIN_KEY) || '';
-            let verified = false;
-            let pulledData = null;
-            let reachedBackend = false;
-
             try {
-                const sep = url.includes('?') ? '&' : '?';
-                const res = await fetch(`${url}${sep}pin=${encodeURIComponent(entered)}&t=${Date.now()}`, {
-                    method: 'GET',
+                const res = await fetch(url, {
+                    method: 'POST',
                     redirect: 'follow',
-                    cache: 'no-store'
+                    cache: 'no-store',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'get', pin: entered })
                 });
                 const json = await res.json();
-                reachedBackend = true;
                 if (json && json.ok) {
-                    verified = true;
-                    pulledData = json.data || null;
+                    localStorage.setItem(SYNC_URL_KEY, url);
+                    sessionPin = entered;
+                    purgeLegacyPin();
+                    isUnlocked = true;
+                    document.getElementById('pin-lock-screen').classList.add('hidden');
+                    document.getElementById('pin-lock-screen').classList.remove('flex');
+                    if (json.data) {
+                        applyPayload(json.data);
+                        saveLocalOnly();
+                        renderAllViews();
+                        const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        setSyncIndicator('synced', `Pulled ${t}`);
+                    } else {
+                        setSyncIndicator('synced', 'Connected');
+                    }
+                    showToast('POS unlocked!');
                 } else {
                     if (typedUrl) localStorage.setItem(SYNC_URL_KEY, typedUrl);
                     err.innerText = (json && json.error) ? json.error : 'Incorrect PIN. Please try again.';
                     err.classList.remove('hidden');
-                    btn.disabled = false;
-                    btn.innerText = 'Unlock POS';
                     input.select();
-                    return;
                 }
             } catch (networkErr) {
-                if (typedUrl) {
-                    err.innerText = 'Could not reach that Web App URL. Double-check the link and try again.';
-                    err.classList.remove('hidden');
-                    btn.disabled = false;
-                    btn.innerText = 'Unlock POS';
-                    if (urlInput) urlInput.focus();
-                    return;
-                }
-                if (!savedPin || entered === savedPin) {
-                    verified = true;
-                } else {
-                    err.innerText = 'Incorrect PIN (offline mode).';
-                    err.classList.remove('hidden');
-                    btn.disabled = false;
-                    btn.innerText = 'Unlock POS';
-                    input.select();
-                    return;
-                }
+                err.innerText = 'Could not reach the backend to verify your PIN. Check your connection and Web App URL.';
+                err.classList.remove('hidden');
+                if (isUrlVisible && urlInput) urlInput.focus();
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Unlock POS';
             }
-
-            if (verified) {
-                localStorage.setItem(SYNC_URL_KEY, url);
-                sessionPin = entered;
-                localStorage.setItem(SYNC_PIN_KEY, entered);
-                isUnlocked = true;
-                document.getElementById('pin-lock-screen').classList.add('hidden');
-                document.getElementById('pin-lock-screen').classList.remove('flex');
-                if (pulledData) {
-                    applyPayload(pulledData);
-                    saveLocalOnly();
-                    renderAllViews();
-                    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                    setSyncIndicator('synced', `Pulled ${t}`);
-                } else if (reachedBackend) {
-                    setSyncIndicator('synced', 'Connected');
-                } else {
-                    setSyncIndicator('error', 'Offline');
-                }
-                showToast(reachedBackend ? 'POS unlocked!' : 'Unlocked offline — update Backend URL in Cloud Sync if rotated.');
-            }
-
-            btn.disabled = false;
-            btn.innerText = 'Unlock POS';
         }
 
         function updateSyncLocalCount() {
@@ -1702,7 +1737,7 @@
                     redirect: 'follow',
                     cache: 'no-store',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ pin, data: payload, updatedAt: new Date().toISOString() })
+                    body: JSON.stringify({ action: 'set', pin, data: payload, updatedAt: new Date().toISOString() })
                 });
                 const json = await res.json();
                 if (json && json.ok) {
@@ -1726,6 +1761,7 @@
             }
         }
 
+        // Security C: POST-only read so the PIN never appears in URLs or logs
         async function pullFromCloud(showMessage = false) {
             const { url, pin } = getSyncConfig();
             if (!url || !pin) {
@@ -1735,12 +1771,12 @@
             }
             setSyncIndicator('syncing', 'Pulling...');
             try {
-                const sep = url.includes('?') ? '&' : '?';
-                const freshUrl = `${url}${sep}pin=${encodeURIComponent(pin)}&t=${Date.now()}`;
-                const res = await fetch(freshUrl, {
-                    method: 'GET',
+                const res = await fetch(url, {
+                    method: 'POST',
                     redirect: 'follow',
-                    cache: 'no-store'
+                    cache: 'no-store',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'get', pin })
                 });
                 const json = await res.json();
                 if (json && json.ok) {
@@ -1795,13 +1831,8 @@
             } else {
                 localStorage.removeItem(SYNC_URL_KEY);
             }
-            if (pin) {
-                localStorage.setItem(SYNC_PIN_KEY, pin);
-                sessionPin = pin;
-            } else {
-                localStorage.removeItem(SYNC_PIN_KEY);
-                sessionPin = '';
-            }
+            sessionPin = pin;
+            purgeLegacyPin();
             closeSyncModal();
             if (url && pin) {
                 await pullFromCloud(true);
@@ -1859,6 +1890,7 @@
 
         // Initialize Icons & Render
         window.onload = () => {
+            purgeLegacyPin();
             loadData();
             lucide.createIcons();
             const now = new Date();
@@ -1902,16 +1934,16 @@
             lucide.createIcons();
         }
 
-        // Render Dynamic Category Buttons (only shows categories in use)
+        // Render Dynamic Category Buttons (uses data-cat + escapeHtml to prevent XSS)
         function renderCategoryFilters() {
             const container = document.getElementById('category-filters');
             const usedCats = getActiveCategories();
             if (activeCategory !== 'All' && !usedCats.includes(activeCategory)) activeCategory = 'All';
             const allCats = ['All', ...usedCats];
             container.innerHTML = allCats.map(cat => `
-                <button onclick="setCategory('${cat.replace(/'/g, "\\'")}')"
+                <button data-cat="${escapeHtml(cat)}" onclick="setCategory(this.dataset.cat)"
                     class="cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap ${activeCategory === cat ? 'font-semibold bg-gray-900 text-white' : 'font-medium bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}">
-                    ${cat}
+                    ${escapeHtml(cat)}
                 </button>
             `).join('');
         }
@@ -1946,7 +1978,7 @@
             let filtered = products.filter(p =>
                 p.stock > 0 &&
                 (activeCategory === 'All' || p.category === activeCategory) &&
-                p.name.toLowerCase().includes(search)
+                String(p.name || '').toLowerCase().includes(search)
             );
 
             if (posSortMode === 'popular') {
@@ -1965,21 +1997,24 @@
             }
 
             grid.innerHTML = filtered.map(p => {
-                const badge = getProductBadgeText(p.name);
+                const badge = escapeHtml(getProductBadgeText(p.name));
+                const safeId = Number(p.id) || 0;
+                const safeStock = Number(p.stock) || 0;
+                const safePrice = Number(p.price || 0);
                 return `
-                    <button onclick="addToCart(${p.id})"
+                    <button onclick="addToCart(${safeId})"
                         class="pos-card bg-white border border-gray-200 rounded-2xl p-3.5 sm:p-4 text-left flex flex-col justify-between transition shadow-xs hover:border-blue-400 hover:shadow-md cursor-pointer h-32 sm:h-40">
                         <div class="flex items-start justify-between w-full">
-                            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${p.color || 'bg-blue-100 text-blue-800'} font-bold text-sm sm:text-base flex items-center justify-center">
+                            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${safeColorClass(p.color)} font-bold text-sm sm:text-base flex items-center justify-center">
                                 ${badge}
                             </div>
-                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.stock <= (p.reorderAt ?? 5) ? 'bg-red-50 text-red-600' : 'bg-gray-100 text-gray-600'}">
-                                ${p.stock} left
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${safeStock <= (p.reorderAt ?? 5) ? 'bg-red-50 text-red-600' : 'bg-gray-100 text-gray-600'}">
+                                ${safeStock} left
                             </span>
                         </div>
                         <div>
-                            <p class="font-semibold text-gray-900 text-xs sm:text-sm leading-snug line-clamp-2">${p.name}</p>
-                            <p class="font-bold text-blue-600 text-xs sm:text-sm mt-1">₱${p.price.toFixed(2)}</p>
+                            <p class="font-semibold text-gray-900 text-xs sm:text-sm leading-snug line-clamp-2">${escapeHtml(p.name)}</p>
+                            <p class="font-bold text-blue-600 text-xs sm:text-sm mt-1">₱${safePrice.toFixed(2)}</p>
                         </div>
                     </button>
                 `;
@@ -2096,21 +2131,23 @@
             container.innerHTML = cart.map(item => {
                 const isOverridden = item.originalPrice !== undefined && item.price !== item.originalPrice;
                 const isFree = item.price === 0;
+                const safeId = Number(item.id) || 0;
+                const safeNote = escapeHtml(item.overrideNote || '');
                 return `
                 <div class="flex items-center justify-between bg-gray-50 p-2.5 sm:p-3 rounded-xl border border-gray-100">
                     <div class="min-w-0 pr-2">
-                        <p class="font-semibold text-gray-900 text-xs sm:text-sm truncate">${item.name}</p>
+                        <p class="font-semibold text-gray-900 text-xs sm:text-sm truncate">${escapeHtml(item.name)}</p>
                         <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-xs ${isFree ? 'text-purple-600 font-semibold' : isOverridden ? 'text-blue-600 font-semibold' : 'text-gray-500'}">${isFree ? '₱0.00 (Free)' : `₱${item.price.toFixed(2)}`}</span>
-                            ${isOverridden ? `<span class="text-[10px] text-gray-400 line-through">₱${item.originalPrice.toFixed(2)}</span>` : ''}
-                            <button onclick="openOverrideModal(${item.id})" class="text-[10px] font-semibold text-blue-600 hover:underline">Override</button>
+                            <span class="text-xs ${isFree ? 'text-purple-600 font-semibold' : isOverridden ? 'text-blue-600 font-semibold' : 'text-gray-500'}">${isFree ? '₱0.00 (Free)' : `₱${Number(item.price || 0).toFixed(2)}`}</span>
+                            ${isOverridden ? `<span class="text-[10px] text-gray-400 line-through">₱${Number(item.originalPrice || 0).toFixed(2)}</span>` : ''}
+                            <button onclick="openOverrideModal(${safeId})" class="text-[10px] font-semibold text-blue-600 hover:underline">Override</button>
                         </div>
-                        ${item.overrideNote ? `<p class="text-[10px] text-amber-700 mt-0.5 truncate" title="${item.overrideNote.replace(/"/g, '&quot;')}">Note: ${item.overrideNote}</p>` : ''}
+                        ${item.overrideNote ? `<p class="text-[10px] text-amber-700 mt-0.5 truncate" title="${safeNote}">Note: ${safeNote}</p>` : ''}
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button onclick="updateCartQty(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-white border border-gray-200 font-bold text-gray-700 hover:bg-gray-100 flex items-center justify-center">−</button>
-                        <span class="w-5 text-center font-bold text-sm">${item.qty}</span>
-                        <button onclick="updateCartQty(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-white border border-gray-200 font-bold text-gray-700 hover:bg-gray-100 flex items-center justify-center">+</button>
+                        <button onclick="updateCartQty(${safeId}, -1)" class="w-7 h-7 rounded-lg bg-white border border-gray-200 font-bold text-gray-700 hover:bg-gray-100 flex items-center justify-center">−</button>
+                        <span class="w-5 text-center font-bold text-sm">${Number(item.qty) || 0}</span>
+                        <button onclick="updateCartQty(${safeId}, 1)" class="w-7 h-7 rounded-lg bg-white border border-gray-200 font-bold text-gray-700 hover:bg-gray-100 flex items-center justify-center">+</button>
                     </div>
                 </div>
             `;
@@ -2173,21 +2210,23 @@
             }
 
             listEl.innerHTML = savedOrders.map(order => {
-                const itemsText = (order.items || []).map(i => `${i.qty}x ${i.name}`).join(', ');
+                const itemsText = (order.items || []).map(i => `${Number(i.qty) || 0}x ${i.name}`).join(', ');
+                const safeItemsText = escapeHtml(itemsText);
+                const safeId = Number(order.id) || 0;
                 return `
                     <div class="p-3.5 bg-gray-50 border border-gray-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="min-w-0">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span class="font-bold text-gray-900 text-sm">${order.customerName || 'Walk-in Customer'}</span>
-                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">${order.paymentMethod || 'Cash'}</span>
-                                <span class="text-[11px] text-gray-400">${order.date || ''}${order.time ? ' • ' + order.time : ''}</span>
+                                <span class="font-bold text-gray-900 text-sm">${escapeHtml(order.customerName || 'Walk-in Customer')}</span>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">${escapeHtml(order.paymentMethod || 'Cash')}</span>
+                                <span class="text-[11px] text-gray-400">${escapeHtml(order.date || '')}${order.time ? ' • ' + escapeHtml(order.time) : ''}</span>
                             </div>
-                            <p class="text-xs text-gray-600 mt-1 truncate" title="${itemsText.replace(/"/g, '&quot;')}">${itemsText || '—'}</p>
+                            <p class="text-xs text-gray-600 mt-1 truncate" title="${safeItemsText}">${safeItemsText || '—'}</p>
                             <p class="text-sm font-bold text-blue-600 mt-1">${fmtPeso(order.total || 0)}</p>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            <button onclick="resumeSavedOrder(${order.id})" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">Load</button>
-                            <button onclick="deleteSavedOrder(${order.id})" class="px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 transition">Delete</button>
+                            <button onclick="resumeSavedOrder(${safeId})" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">Load</button>
+                            <button onclick="deleteSavedOrder(${safeId})" class="px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 transition">Delete</button>
                         </div>
                     </div>
                 `;
@@ -2347,20 +2386,23 @@
             const tbody = document.getElementById('customers-tbody');
             tbody.innerHTML = customers.length === 0
                 ? `<tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">No customers saved yet.</td></tr>`
-                : customers.map(c => `
+                : customers.map(c => {
+                    const safeId = Number(c.id) || 0;
+                    return `
                 <tr class="hover:bg-gray-50 transition">
-                    <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${c.name}</td>
-                    <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">${c.phone || '—'}</td>
-                    <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${c.lastOrder || '—'}</td>
-                    <td class="px-4 sm:px-5 py-3.5 font-medium text-gray-800">${c.orders}</td>
+                    <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${escapeHtml(c.name)}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">${escapeHtml(c.phone || '—')}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${escapeHtml(c.lastOrder || '—')}</td>
+                    <td class="px-4 sm:px-5 py-3.5 font-medium text-gray-800">${Number(c.orders) || 0}</td>
                     <td class="px-4 sm:px-5 py-3.5 text-right font-semibold whitespace-nowrap ${c.creditBalance > 0 ? 'text-amber-600' : 'text-gray-400'}">${fmtPeso(c.creditBalance || 0)}</td>
                     <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">${fmtPeso(c.spent || 0)}</td>
                     <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
-                        <button onclick="openEditCustomerModal(${c.id})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
-                        <button onclick="openDeleteCustomerModal(${c.id})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
+                        <button onclick="openEditCustomerModal(${safeId})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
+                        <button onclick="openDeleteCustomerModal(${safeId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
                     </td>
                 </tr>
-            `).join('');
+            `;
+                }).join('');
 
             const unpaidCredits = creditSales.filter(c => !c.paid);
             const totalOwed = unpaidCredits.reduce((s, c) => s + (c.amount || 0), 0);
@@ -2380,18 +2422,20 @@
                 const now = new Date();
                 creditTbody.innerHTML = creditSales.map(c => {
                     const daysAgo = Math.max(0, Math.floor((now - new Date(c.date)) / (1000 * 60 * 60 * 24)));
+                    const safeDays = isNaN(daysAgo) ? 0 : daysAgo;
+                    const safeId = Number(c.id) || 0;
                     const reminderBadge = c.paid
                         ? `<span class="text-xs text-gray-400">—</span>`
-                        : daysAgo >= 7
-                            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-600">Due (${daysAgo}d ago)</span>`
-                            : `<span class="text-xs text-gray-500">In ${7 - daysAgo}d</span>`;
+                        : safeDays >= 7
+                            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-600">Due (${safeDays}d ago)</span>`
+                            : `<span class="text-xs text-gray-500">In ${7 - safeDays}d</span>`;
                     const datePaidCell = c.paid
-                        ? `<div class="text-xs text-gray-700 font-medium">${c.datePaid || '—'}</div>${c.paymentMethod ? `<div class="text-[10px] text-gray-400">${c.paymentMethod}</div>` : ''}`
+                        ? `<div class="text-xs text-gray-700 font-medium">${escapeHtml(c.datePaid || '—')}</div>${c.paymentMethod ? `<div class="text-[10px] text-gray-400">${escapeHtml(c.paymentMethod)}</div>` : ''}`
                         : `<span class="text-xs text-gray-400">—</span>`;
                     return `
                         <tr class="hover:bg-gray-50 transition">
-                            <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${c.customerName}</td>
-                            <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${c.date}</td>
+                            <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${escapeHtml(c.customerName)}</td>
+                            <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${escapeHtml(c.date)}</td>
                             <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">${reminderBadge}</td>
                             <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">${fmtPeso(c.amount)}</td>
                             <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">
@@ -2403,7 +2447,7 @@
                             <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">${datePaidCell}</td>
                             <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap">
                                 ${!c.paid
-                                    ? `<button onclick="openMarkCreditPaidModal(${c.id})" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-50 transition">Mark Paid</button>`
+                                    ? `<button onclick="openMarkCreditPaidModal(${safeId})" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-50 transition">Mark Paid</button>`
                                     : `<span class="text-xs text-gray-400">Settled</span>`
                                 }
                             </td>
@@ -2467,7 +2511,7 @@
         function renderCustomerOptions() {
             const select = document.getElementById('cart-customer');
             select.innerHTML = `<option value="">Walk-in Customer</option>` +
-                customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                customers.map(c => `<option value="${Number(c.id) || 0}">${escapeHtml(c.name)}</option>`).join('');
         }
 
         // Render Inventory Table (+5 Stock replaced with Last Update column right beside Status)
@@ -2478,16 +2522,18 @@
                 return;
             }
             tbody.innerHTML = products.map((p, idx) => {
-                const threshold = p.reorderAt ?? 5;
-                const priceVal = p.price || 0;
-                const cogsVal = p.cogs || 0;
+                const threshold = Number(p.reorderAt ?? 5);
+                const priceVal = Number(p.price || 0);
+                const cogsVal = Number(p.cogs || 0);
+                const stockVal = Number(p.stock) || 0;
+                const safeId = Number(p.id) || 0;
                 const marginPct = priceVal > 0 ? ((priceVal - cogsVal) / priceVal) * 100 : 0;
                 const marginClass = marginPct > 0 ? 'text-emerald-600' : (marginPct < 0 ? 'text-red-600' : 'text-gray-500');
 
                 let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">In Stock</span>`;
-                if (p.stock === 0) {
+                if (stockVal === 0) {
                     statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700">Out of Stock</span>`;
-                } else if (p.stock <= threshold) {
+                } else if (stockVal <= threshold) {
                     statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700">Reorder (≤${threshold})</span>`;
                 }
 
@@ -2498,21 +2544,21 @@
                             <button onclick="moveProduct(${idx}, 1)" ${idx === products.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-30 text-xs font-bold text-gray-700 ml-0.5" title="Move Down">↓</button>
                         </td>
                         <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">
-                            ${p.name}
+                            ${escapeHtml(p.name)}
                             ${p.isConsignment ? `<span class="ml-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Consignment</span>` : ''}
-                            ${p.isProfitShare ? `<span class="ml-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Partner ₱${(p.shareAmount || 0).toFixed(0)}</span>` : ''}
+                            ${p.isProfitShare ? `<span class="ml-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Partner ₱${Number(p.shareAmount || 0).toFixed(0)}</span>` : ''}
                         </td>
-                        <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">${p.category}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">${escapeHtml(p.category)}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">₱${cogsVal.toFixed(2)}</td>
                         <td class="px-4 sm:px-5 py-3.5 font-medium text-gray-900 whitespace-nowrap">₱${priceVal.toFixed(2)}</td>
                         <td class="px-4 sm:px-5 py-3.5 font-semibold whitespace-nowrap ${marginClass}">${marginPct.toFixed(1)}%</td>
-                        <td class="px-4 sm:px-5 py-3.5 font-bold text-gray-900">${p.stock}</td>
-                        <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${p.lastRestock || '—'}</td>
+                        <td class="px-4 sm:px-5 py-3.5 font-bold text-gray-900">${stockVal}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${escapeHtml(p.lastRestock || '—')}</td>
                         <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">${statusBadge}</td>
-                        <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${p.lastUpdate || '—'}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${escapeHtml(p.lastUpdate || '—')}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
-                            <button onclick="openEditProductModal(${p.id})" class="text-xs font-semibold text-gray-700 hover:text-gray-900 px-2 py-1 rounded-lg hover:bg-gray-100 transition">Edit</button>
-                            <button onclick="openDeleteProductModal(${p.id})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
+                            <button onclick="openEditProductModal(${safeId})" class="text-xs font-semibold text-gray-700 hover:text-gray-900 px-2 py-1 rounded-lg hover:bg-gray-100 transition">Edit</button>
+                            <button onclick="openDeleteProductModal(${safeId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
                         </td>
                     </tr>
                 `;
@@ -2533,15 +2579,16 @@
             } else {
                 consTbody.innerHTML = consignmentSales.map(c => {
                     const isPartner = isPartnerType(c.type);
+                    const safeId = Number(c.id) || 0;
                     const typeBadge = isPartner
                         ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700">Partner Payout</span>`
                         : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">Consignment</span>`;
                     return `
                     <tr class="hover:bg-gray-50 transition">
-                        <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${c.productName}</td>
+                        <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${escapeHtml(c.productName)}</td>
                         <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">${typeBadge}</td>
-                        <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${c.dateSold}</td>
-                        <td class="px-4 sm:px-5 py-3.5 text-center font-medium text-gray-800">${c.qty}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${escapeHtml(c.dateSold)}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-center font-medium text-gray-800">${Number(c.qty) || 0}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">${fmtPeso(c.amountOwed)}</td>
                         <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">
                             ${c.paid
@@ -2551,10 +2598,10 @@
                         </td>
                         <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
                             ${!c.paid
-                                ? `<button onclick="markConsignmentPaid(${c.id})" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-50 transition">Mark Paid</button>`
+                                ? `<button onclick="markConsignmentPaid(${safeId})" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-50 transition">Mark Paid</button>`
                                 : `<span class="text-xs text-gray-400">Settled</span>`
                             }
-                            <button onclick="openDeleteConsignmentModal(${c.id})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
+                            <button onclick="openDeleteConsignmentModal(${safeId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
                         </td>
                     </tr>
                 `;
@@ -2566,21 +2613,22 @@
                 payTbody.innerHTML = `<tr><td colspan="5" class="px-5 py-6 text-center text-gray-400">No payments recorded yet.</td></tr>`;
             } else {
                 payTbody.innerHTML = supplierPayments.map(p => {
+                    const safeId = Number(p.id) || 0;
                     const tag = isPartnerType(p.type) ? 'Partner Payout' : 'Consignment Payout';
                     const tagClass = tag === 'Partner Payout'
                         ? 'bg-blue-50 text-blue-700'
                         : 'bg-indigo-50 text-indigo-700';
                     return `
                     <tr class="hover:bg-gray-50 transition">
-                        <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${p.date}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${escapeHtml(p.date)}</td>
                         <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">
                             <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${tagClass}">${tag}</span>
                         </td>
-                        <td class="px-4 sm:px-5 py-3.5 text-gray-600">${p.note || '—'}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-gray-600">${escapeHtml(p.note || '—')}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-emerald-700 whitespace-nowrap">${fmtPeso(p.amount)}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
-                            <button onclick="openEditSupplierPaymentModal(${p.id})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
-                            <button onclick="openDeleteSupplierPaymentModal(${p.id})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
+                            <button onclick="openEditSupplierPaymentModal(${safeId})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
+                            <button onclick="openDeleteSupplierPaymentModal(${safeId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
                         </td>
                     </tr>
                 `;
@@ -2645,35 +2693,39 @@
                 return;
             }
 
-            tbody.innerHTML = compedRows.map(row => `
+            tbody.innerHTML = compedRows.map(row => {
+                const safeTxId = Number(row.txId) || 0;
+                return `
                 <tr class="hover:bg-gray-50 transition">
-                    <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${row.date}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${escapeHtml(row.date)}</td>
                     <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">
-                        ${row.itemName}
+                        ${escapeHtml(row.itemName)}
                         ${row.pending ? `<span class="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Pending</span>` : ''}
                     </td>
-                    <td class="px-4 sm:px-5 py-3.5 text-gray-700 whitespace-nowrap">${row.customerName}</td>
-                    <td class="px-4 sm:px-5 py-3.5 text-center font-semibold text-gray-800">${row.qty}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-gray-700 whitespace-nowrap">${escapeHtml(row.customerName)}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-center font-semibold text-gray-800">${Number(row.qty) || 0}</td>
                     <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-purple-600 whitespace-nowrap">₱0.00</td>
                     <td class="px-4 sm:px-5 py-3.5 text-right font-semibold text-gray-700 whitespace-nowrap">${fmtPeso(row.cogs)}</td>
                     <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">${row.note}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">${escapeHtml(row.note)}</span>
                     </td>
                     <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
-                        <button onclick="openEditTransactionModal(${row.txId})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
-                        <button onclick="openDeleteTransactionModal(${row.txId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
+                        <button onclick="openEditTransactionModal(${safeTxId})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
+                        <button onclick="openDeleteTransactionModal(${safeTxId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
                     </td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
         }
 
-        // Render Reports (Single Source of Truth + Full Reconciliation Footer)
+        // Render Reports (Single Source of Truth + Collapsible Reconciliation Footer)
         function renderReports() {
             const currentMonth = selectedReportMonth || currentMonthStr();
             const [yr, mo] = currentMonth.split('-').map(Number);
             const prevDate = new Date(yr, mo - 2, 1);
             const prevMonth = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
             const monthLabel = new Date(yr, mo - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            const safeMonthLabel = escapeHtml(monthLabel);
             const labelEl = document.getElementById('report-month-label');
             if (labelEl) labelEl.innerText = monthLabel;
             const pickerEl = document.getElementById('report-month-picker');
@@ -2695,7 +2747,6 @@
             const soldCogs = breakdown.reduce((s, r) => s + Number(r.cogsTotal || 0), 0);
             const totalCogs = soldCogs + comped.realizedCogs;
             const totalPaidUnits = breakdown.reduce((s, r) => s + Number(r.qty || 0), 0);
-            const grossProfit = breakdownRev + revAdjustment - soldCogs;
 
             const partnerPayouts = supplierPayments
                 .filter(p => isPartnerType(p.type) && (p.date || '').startsWith(currentMonth))
@@ -2800,7 +2851,7 @@
                         <div class="flex-1 flex flex-col items-center justify-end h-full group relative">
                             <div class="w-full rounded-t-md transition-all ${val > 0 ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-200'}"
                                 style="height: ${heightPct}%"
-                                title="Day ${i + 1}: ${fmtPeso(val)}"></div>
+                                title="Day ${i + 1}: ${escapeHtml(fmtPeso(val))}"></div>
                             <span class="text-[9px] text-gray-500 mt-1">${i + 1}</span>
                         </div>
                     `;
@@ -2811,23 +2862,24 @@
             const tfoot = document.getElementById('report-tfoot');
             const sorted = [...breakdown].sort((a, b) => b.total - a.total);
             tbody.innerHTML = sorted.length === 0
-                ? `<tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">No paid sales recorded for ${monthLabel}.</td></tr>`
+                ? `<tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">No paid sales recorded for ${safeMonthLabel}.</td></tr>`
                 : sorted.map(r => {
                     const canEdit = r.productId !== null && r.productId !== undefined;
+                    const safePid = Number(r.productId) || 0;
                     const itemCogs = Number(r.cogsTotal || 0);
                     const itemGrossProfit = Number(r.total || 0) - itemCogs;
                     return `
                         <tr class="hover:bg-gray-50 transition">
-                            <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${r.name}</td>
-                            <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">${r.category}</td>
-                            <td class="px-4 sm:px-5 py-3.5 text-center font-semibold text-gray-800">${r.qty}</td>
+                            <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${escapeHtml(r.name)}</td>
+                            <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">${escapeHtml(r.category)}</td>
+                            <td class="px-4 sm:px-5 py-3.5 text-center font-semibold text-gray-800">${Number(r.qty) || 0}</td>
                             <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">${fmtPeso(r.total)}</td>
                             <td class="px-4 sm:px-5 py-3.5 text-right text-gray-600 whitespace-nowrap">${fmtPeso(itemCogs)}</td>
                             <td class="px-4 sm:px-5 py-3.5 text-right font-bold whitespace-nowrap ${itemGrossProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}">${fmtPeso(itemGrossProfit)}</td>
                             <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
                                 ${canEdit ? `
-                                    <button onclick="openEditSalesItemModal(${r.productId})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
-                                    <button onclick="openDeleteSalesItemModal(${r.productId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
+                                    <button onclick="openEditSalesItemModal(${safePid})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
+                                    <button onclick="openDeleteSalesItemModal(${safePid})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
                                 ` : `<span class="text-xs text-gray-400">—</span>`}
                             </td>
                         </tr>
@@ -2840,8 +2892,9 @@
                     tfoot.innerHTML = '';
                 } else {
                     const paidGross = breakdownRev - soldCogs;
+                    const detailCls = reportSummaryExpanded ? '' : 'hidden';
                     tfoot.innerHTML = `
-                        <tr class="font-semibold text-gray-800">
+                        <tr class="report-summary-detail ${detailCls} font-semibold text-gray-800">
                             <td class="px-4 sm:px-5 py-2.5" colspan="2">Paid Items Subtotal</td>
                             <td class="px-4 sm:px-5 py-2.5 text-center">${totalPaidUnits}</td>
                             <td class="px-4 sm:px-5 py-2.5 text-right whitespace-nowrap">${fmtPeso(breakdownRev)}</td>
@@ -2850,7 +2903,7 @@
                             <td></td>
                         </tr>
                         ${Math.abs(revAdjustment) >= 0.01 ? `
-                        <tr class="text-amber-800 bg-amber-50/70">
+                        <tr class="report-summary-detail ${detailCls} text-amber-800 bg-amber-50/70">
                             <td class="px-4 sm:px-5 py-2" colspan="3">Manual Total Adjustment / Discount <span class="text-[10px] font-normal">(reconciles legacy ⚠ transactions)</span></td>
                             <td class="px-4 sm:px-5 py-2 text-right font-semibold whitespace-nowrap">${revAdjustment > 0 ? '+' : ''}${fmtPeso(revAdjustment)}</td>
                             <td class="px-4 sm:px-5 py-2 text-right">—</td>
@@ -2858,7 +2911,7 @@
                             <td></td>
                         </tr>` : ''}
                         ${comped.realizedCogs > 0 ? `
-                        <tr class="text-purple-800 bg-purple-50/50">
+                        <tr class="report-summary-detail ${detailCls} text-purple-800 bg-purple-50/50">
                             <td class="px-4 sm:px-5 py-2" colspan="2">Less: Comped Items Cost (COGS)</td>
                             <td class="px-4 sm:px-5 py-2 text-center">${comped.realizedUnits}</td>
                             <td class="px-4 sm:px-5 py-2 text-right">₱0.00</td>
@@ -2867,23 +2920,34 @@
                             <td></td>
                         </tr>` : ''}
                         ${partnerPayouts > 0 ? `
-                        <tr class="text-amber-900 bg-amber-50/40">
-                            <td class="px-4 sm:px-5 py-2" colspan="4">Less: Partner Payouts (Paid in ${monthLabel})</td>
+                        <tr class="report-summary-detail ${detailCls} text-amber-900 bg-amber-50/40">
+                            <td class="px-4 sm:px-5 py-2" colspan="4">Less: Partner Payouts (Paid in ${safeMonthLabel})</td>
                             <td class="px-4 sm:px-5 py-2 text-right">—</td>
                             <td class="px-4 sm:px-5 py-2 text-right font-semibold whitespace-nowrap">−${fmtPeso(partnerPayouts)}</td>
                             <td></td>
                         </tr>` : ''}
-                        <tr class="bg-gray-100/90 font-bold text-gray-900 border-t border-gray-300">
+                        <tr id="report-summary-toggle-row" onclick="toggleReportSummary()"
+                            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleReportSummary();}"
+                            role="button" tabindex="0" aria-expanded="${reportSummaryExpanded}"
+                            title="Click to expand or collapse reconciliation details"
+                            class="bg-gray-100/90 hover:bg-gray-200/80 font-bold text-gray-900 border-t border-gray-300 cursor-pointer select-none transition">
                             <td class="px-4 sm:px-5 py-3" colspan="2">Reconciled Monthly Totals / Net Profit</td>
                             <td class="px-4 sm:px-5 py-3 text-center">${totalPaidUnits + comped.realizedUnits}</td>
                             <td class="px-4 sm:px-5 py-3 text-right whitespace-nowrap">${fmtPeso(monthRev)}</td>
                             <td class="px-4 sm:px-5 py-3 text-right whitespace-nowrap">${fmtPeso(totalCogs)}</td>
                             <td class="px-4 sm:px-5 py-3 text-right whitespace-nowrap ${netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}">${fmtPeso(netProfit)}</td>
-                            <td></td>
+                            <td class="px-4 sm:px-5 py-3 text-right whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-600">
+                                    <span id="report-summary-toggle-label">${reportSummaryExpanded ? 'Hide' : 'Details'}</span>
+                                    <svg id="report-summary-chevron" class="w-3.5 h-3.5 transition-transform duration-200 ${reportSummaryExpanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                    </svg>
+                                </span>
+                            </td>
                         </tr>
                         ${unpaidPartnerOwed > 0 ? `
-                        <tr class="text-xs text-blue-800 bg-blue-50/60">
-                            <td class="px-4 sm:px-5 py-2" colspan="5">Memo: Unpaid Partner Share Owed (${monthLabel} sales) — est. profit once paid:</td>
+                        <tr class="report-summary-detail ${detailCls} text-xs text-blue-800 bg-blue-50/60">
+                            <td class="px-4 sm:px-5 py-2" colspan="5">Memo: Unpaid Partner Share Owed (${safeMonthLabel} sales) — est. profit once paid:</td>
                             <td class="px-4 sm:px-5 py-2 text-right font-semibold whitespace-nowrap">${fmtPeso(netProfit - unpaidPartnerOwed)}</td>
                             <td class="px-4 sm:px-5 py-2 text-right text-[10px] font-medium whitespace-nowrap">(−${fmtPeso(unpaidPartnerOwed)})</td>
                         </tr>` : ''}
@@ -2908,6 +2972,7 @@
                 const pending = isTransactionPending(tx);
                 const adj = getTransactionLineAdjustment(tx);
                 const hasMismatch = Math.abs(adj) >= 0.01;
+                const safeId = Number(tx.id) || 0;
                 const paidDifferentMonth = tx.datePaid && (tx.datePaid.slice(0, 7) !== (tx.date || '').slice(0, 7));
                 const derivedNotes = tx.notes !== undefined
                     ? tx.notes
@@ -2915,30 +2980,31 @@
                         .filter(i => i.overrideNote)
                         .map(i => `${i.name}: ${i.overrideNote}`)
                         .join(' | ');
+                const safeNotes = escapeHtml(derivedNotes || '');
                 return `
                 <tr class="hover:bg-gray-50 transition">
                     <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">
-                        <div>${tx.date}</div>
-                        ${paidDifferentMonth ? `<div class="text-[10px] text-emerald-600 font-medium">Paid ${tx.datePaid}</div>` : ''}
+                        <div>${escapeHtml(tx.date)}</div>
+                        ${paidDifferentMonth ? `<div class="text-[10px] text-emerald-600 font-medium">Paid ${escapeHtml(tx.datePaid)}</div>` : ''}
                     </td>
-                    <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${tx.customerName || 'Walk-in Customer'}</td>
+                    <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${escapeHtml(tx.customerName || 'Walk-in Customer')}</td>
                     <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-600 whitespace-nowrap">
-                        ${tx.paymentMethod || 'Cash'}
+                        ${escapeHtml(tx.paymentMethod || 'Cash')}
                         ${pending ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Pending</span>` : ''}
                     </td>
                     <td class="px-4 sm:px-5 py-3.5 text-xs max-w-[220px]">
-                        <button onclick="openTransactionBreakdownModal(${tx.id})" class="text-left text-blue-600 hover:text-blue-800 hover:underline font-medium truncate max-w-[220px] block" title="Click to view pricing breakdown">
-                            ${tx.itemsSummary || '—'}
+                        <button onclick="openTransactionBreakdownModal(${safeId})" class="text-left text-blue-600 hover:text-blue-800 hover:underline font-medium truncate max-w-[220px] block" title="Click to view pricing breakdown">
+                            ${escapeHtml(tx.itemsSummary || '—')}
                         </button>
                     </td>
-                    <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-600 max-w-[200px] truncate" title="${(derivedNotes || '').replace(/"/g, '&quot;')}">${derivedNotes || '—'}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-600 max-w-[200px] truncate" title="${safeNotes}">${safeNotes || '—'}</td>
                     <td class="px-4 sm:px-5 py-3.5 text-right font-bold ${pending ? 'text-amber-600' : 'text-gray-900'} whitespace-nowrap">
-                        ${hasMismatch ? `<span class="mr-1 text-amber-600 cursor-help" title="Line items differ from Total by ${adj > 0 ? '+' : ''}${fmtPeso(adj)}. Click Edit to reconcile.">⚠</span>` : ''}
+                        ${hasMismatch ? `<span class="mr-1 text-amber-600 cursor-help" title="Line items differ from Total by ${adj > 0 ? '+' : ''}${escapeHtml(fmtPeso(adj))}. Click Edit to reconcile.">⚠</span>` : ''}
                         ${fmtPeso(tx.total || 0)}
                     </td>
                     <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
-                        <button onclick="openEditTransactionModal(${tx.id})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
-                        <button onclick="openDeleteTransactionModal(${tx.id})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
+                        <button onclick="openEditTransactionModal(${safeId})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
+                        <button onclick="openDeleteTransactionModal(${safeId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
                     </td>
                 </tr>
             `;
@@ -2966,20 +3032,20 @@
                 listEl.innerHTML = `<div class="p-4 text-center text-xs text-gray-400">No itemized breakdown available for this transaction.</div>`;
             } else {
                 listEl.innerHTML = txItems.map(item => {
-                    const unitPrice = item.price || 0;
-                    const origPrice = item.originalPrice !== undefined ? item.originalPrice : unitPrice;
+                    const unitPrice = Number(item.price) || 0;
+                    const origPrice = item.originalPrice !== undefined ? Number(item.originalPrice) : unitPrice;
                     const isOverridden = origPrice !== unitPrice;
                     const isFree = unitPrice === 0;
-                    const lineTotal = item.lineTotal !== undefined ? item.lineTotal : unitPrice * (item.qty || 1);
+                    const lineTotal = item.lineTotal !== undefined ? Number(item.lineTotal) : unitPrice * (Number(item.qty) || 1);
                     return `
                         <div class="p-3.5 flex items-start justify-between gap-3 bg-white">
                             <div class="min-w-0">
-                                <p class="text-sm font-semibold text-gray-900">${item.qty}x ${item.name}</p>
+                                <p class="text-sm font-semibold text-gray-900">${Number(item.qty) || 0}x ${escapeHtml(item.name)}</p>
                                 <div class="text-xs text-gray-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
                                     <span class="${isFree ? 'text-purple-600 font-semibold' : isOverridden ? 'text-blue-600 font-semibold' : ''}">${isFree ? '₱0.00 (Free)' : `${fmtPeso(unitPrice)} each`}</span>
                                     ${isOverridden ? `<span class="line-through text-gray-400">${fmtPeso(origPrice)}</span><span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold">Override</span>` : ''}
                                 </div>
-                                ${item.overrideNote ? `<p class="text-[11px] text-amber-700 mt-1">Note: ${item.overrideNote}</p>` : ''}
+                                ${item.overrideNote ? `<p class="text-[11px] text-amber-700 mt-1">Note: ${escapeHtml(item.overrideNote)}</p>` : ''}
                             </div>
                             <span class="text-sm font-bold ${isFree ? 'text-purple-600' : 'text-gray-900'} whitespace-nowrap">${fmtPeso(lineTotal)}</span>
                         </div>
@@ -3021,10 +3087,10 @@
                 showToast('Add products to Inventory first.');
                 return;
             }
-            sel.innerHTML = products.map(p => `<option value="${p.id}">${p.name} (Stock: ${p.stock})</option>`).join('');
+            sel.innerHTML = products.map(p => `<option value="${Number(p.id) || 0}">${escapeHtml(p.name)} (Stock: ${Number(p.stock) || 0})</option>`).join('');
             const custSel = document.getElementById('comped-customer');
             custSel.innerHTML = `<option value="">Walk-in / General</option>` +
-                customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                customers.map(c => `<option value="${Number(c.id) || 0}">${escapeHtml(c.name)}</option>`).join('');
             document.getElementById('comped-qty').value = 1;
             document.getElementById('comped-date').value = todayStr();
             document.getElementById('comped-note').value = 'Free';
@@ -3179,7 +3245,7 @@
         function populateCategoryDropdown(selectedCat = '') {
             const sel = document.getElementById('prod-category-select');
             const usedCats = getActiveCategories();
-            sel.innerHTML = usedCats.map(c => `<option value="${c}">${c}</option>`).join('') +
+            sel.innerHTML = usedCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') +
                 `<option value="__new__">+ Add new category...</option>`;
             if (selectedCat && usedCats.includes(selectedCat)) {
                 sel.value = selectedCat;
@@ -3346,7 +3412,7 @@
             const consSelect = document.getElementById('pay-consignment');
             const unpaid = consignmentSales.filter(c => !c.paid);
             consSelect.innerHTML = `<option value="">None (General consignment / partner payment)</option>` +
-                unpaid.map(c => `<option value="${c.id}">[${c.type || 'Consignment'}] ${c.productName} (x${c.qty}) — ${fmtPeso(c.amountOwed)}</option>`).join('');
+                unpaid.map(c => `<option value="${Number(c.id) || 0}">[${escapeHtml(c.type || 'Consignment')}] ${escapeHtml(c.productName)} (x${Number(c.qty) || 0}) — ${fmtPeso(c.amountOwed)}</option>`).join('');
             document.getElementById('payment-modal').classList.remove('hidden');
             document.getElementById('payment-modal').classList.add('flex');
         }
@@ -3529,7 +3595,6 @@
                 const idx = items.findIndex(i => i.productId === productId && (Number(i.price) > 0 || Number(i.lineTotal) > 0));
                 if (idx !== -1) {
                     const oldQty = Number(items[idx].qty || 0);
-                    const oldLineTotal = Number(items[idx].lineTotal || 0);
                     const updatedQty = Math.max(0, newQty - otherQty);
                     const updatedLineTotal = Math.max(0, newTotal - otherTotal);
                     const updatedLineCogs = Math.max(0, newCogs - otherCogs);
@@ -3766,7 +3831,7 @@
                     return `
                         <div class="bg-white border border-gray-200 rounded-lg px-2.5 py-2 text-xs space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
-                                <p class="font-semibold text-gray-900 truncate flex-1">${item.name}</p>
+                                <p class="font-semibold text-gray-900 truncate flex-1">${escapeHtml(item.name)}</p>
                                 <label class="flex items-center gap-1 text-[10px] font-semibold text-purple-700 cursor-pointer shrink-0">
                                     <input type="checkbox" ${isFree ? 'checked' : ''} onchange="toggleTxEditItemFree(${idx}, this.checked)" class="rounded border-purple-300 text-purple-600">
                                     Free
@@ -3888,7 +3953,7 @@
             txEditItems = parseTransactionItems(tx);
             const txAddSel = document.getElementById('tx-add-product-select');
             txAddSel.innerHTML = products.length > 0
-                ? products.map(p => `<option value="${p.id}">${p.name} (${fmtPeso(p.price)})</option>`).join('')
+                ? products.map(p => `<option value="${Number(p.id) || 0}">${escapeHtml(p.name)} (${fmtPeso(p.price)})</option>`).join('')
                 : `<option value="">No inventory items</option>`;
             document.getElementById('tx-add-qty').value = 1;
             document.getElementById('tx-total').value = Number(tx.total || 0).toFixed(2);
@@ -3902,7 +3967,7 @@
             document.getElementById('tx-notes').value = derivedNotes || '';
             const custSel = document.getElementById('tx-customer');
             custSel.innerHTML = `<option value="">Walk-in Customer</option>` +
-                customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                customers.map(c => `<option value="${Number(c.id) || 0}">${escapeHtml(c.name)}</option>`).join('');
             custSel.value = tx.customerId || '';
             document.getElementById('transaction-modal').classList.remove('hidden');
             document.getElementById('transaction-modal').classList.add('flex');
@@ -4018,7 +4083,6 @@
             const nowPending = newPayment === 'Credit' && newTotal > 0;
 
             if (wasPending && !nowPending) {
-                // Converted from unpaid Credit -> Paid or Comped
                 const oldCust = oldCustId ? customers.find(c => c.id == oldCustId) : null;
                 if (oldCust) oldCust.creditBalance = Math.max(0, (oldCust.creditBalance || 0) - oldTotal);
                 if (matchedCreditIdx !== -1) creditSales.splice(matchedCreditIdx, 1);
@@ -4026,7 +4090,6 @@
                 tx.datePaid = tx.datePaid || todayStr();
                 tx.addedToRevenue = newTotal > 0;
             } else if (!wasPending && nowPending) {
-                // Converted from Paid/Comped -> unpaid Credit
                 if (newCust) newCust.creditBalance = (newCust.creditBalance || 0) + newTotal;
                 creditSales.unshift({
                     id: Date.now(),
@@ -4041,7 +4104,6 @@
                 tx.datePaid = '';
                 tx.addedToRevenue = false;
             } else if (wasPending && nowPending) {
-                // Remains unpaid Credit — update customer, date, and amount deltas
                 if (oldCustId && oldCustId != newCustId) {
                     const oldCust = customers.find(c => c.id == oldCustId);
                     if (oldCust) oldCust.creditBalance = Math.max(0, (oldCust.creditBalance || 0) - oldTotal);
@@ -4102,7 +4164,6 @@
                     }
                 });
 
-                // Remove linked unpaid consignment / partner obligations
                 consignmentSales = consignmentSales.filter(cs => !(cs.transactionId === tx.id && !cs.paid));
 
                 if (tx.paymentMethod === 'Credit' || pending) {
