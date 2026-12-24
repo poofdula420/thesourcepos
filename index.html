@@ -154,6 +154,12 @@
                         <option value="custom">Sort: Custom Order</option>
                         <option value="popular">Sort: Most Purchased</option>
                     </select>
+                    <button onclick="openSavedOrdersModal()" id="saved-orders-btn"
+                        class="px-3 py-2 bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition shrink-0 whitespace-nowrap">
+                        <i data-lucide="bookmark" class="w-4 h-4"></i>
+                        <span>Saved</span>
+                        <span id="saved-orders-badge" class="px-1.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold">0</span>
+                    </button>
                     <div class="flex gap-2 overflow-x-auto pb-1 sm:pb-0" id="category-filters">
                         <!-- Dynamically populated from actual product categories -->
                     </div>
@@ -210,11 +216,18 @@
                             <span id="cart-total">₱0.00</span>
                         </div>
                     </div>
-                    <button onclick="completeSale()" id="charge-btn" disabled
-                        class="w-full py-2.5 sm:py-3.5 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition shadow-sm flex items-center justify-center space-x-2 text-sm sm:text-base">
-                        <span>Charge</span>
-                        <span id="charge-btn-amount">₱0.00</span>
-                    </button>
+                    <div class="flex gap-2">
+                        <button onclick="saveCurrentOrder()" id="save-order-btn" disabled
+                            class="px-3.5 py-2.5 sm:py-3.5 rounded-xl font-semibold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 disabled:bg-gray-100 disabled:text-gray-400 disabled:border-gray-200 disabled:cursor-not-allowed transition shadow-sm flex items-center justify-center gap-1.5 text-sm whitespace-nowrap">
+                            <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+                            <span>Save</span>
+                        </button>
+                        <button onclick="completeSale()" id="charge-btn" disabled
+                            class="flex-1 py-2.5 sm:py-3.5 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition shadow-sm flex items-center justify-center space-x-2 text-sm sm:text-base">
+                            <span>Charge</span>
+                            <span id="charge-btn-amount">₱0.00</span>
+                        </button>
+                    </div>
                 </div>
             </aside>
         </section>
@@ -415,24 +428,21 @@
         <!-- ==================== VIEW 5: MONTHLY REPORTS ==================== -->
         <section id="view-reports" class="h-full hidden overflow-y-auto p-3 sm:p-6">
             <div class="max-w-6xl mx-auto space-y-5 sm:space-y-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-lg sm:text-xl font-bold text-gray-900">Monthly Sales Report</h2>
-                        <p class="text-xs sm:text-sm text-gray-500">Summary of paid items sold and total revenue for <span id="report-month-label">this month</span>.</p>
-                    </div>
-                    <div class="flex flex-wrap gap-2 items-center">
+                <div class="space-y-3">
+                    <h2 class="text-lg sm:text-xl font-bold text-gray-900">Monthly Sales Report</h2>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
                         <input type="month" id="report-month-picker" onchange="onReportMonthChange(this.value)"
-                            class="px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm font-semibold text-gray-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <button onclick="openSyncModal()" class="px-3.5 py-2 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 rounded-xl text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-1.5 transition">
+                            class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm font-semibold text-gray-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="openSyncModal()" class="w-full px-3.5 py-2 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 rounded-xl text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-1.5 transition">
                             <i data-lucide="cloud" class="w-4 h-4"></i> Cloud Sync
                         </button>
-                        <button onclick="exportBackupJSON()" class="px-3.5 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 rounded-xl text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-1.5 transition">
+                        <button onclick="exportBackupJSON()" class="w-full px-3.5 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 rounded-xl text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-1.5 transition">
                             <i data-lucide="save" class="w-4 h-4"></i> Backup Data
                         </button>
-                        <button onclick="exportReportCSV()" class="px-3.5 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 rounded-xl text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-1.5 transition">
+                        <button onclick="exportReportCSV()" class="w-full px-3.5 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-800 rounded-xl text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-1.5 transition">
                             <i data-lucide="download" class="w-4 h-4"></i> Export CSV
                         </button>
-                        <button onclick="resetAllData()" class="px-3.5 py-2 bg-red-50 border border-red-200 hover:bg-red-100 text-red-700 rounded-xl text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-1.5 transition">
+                        <button onclick="resetAllData()" class="col-span-2 sm:col-span-1 w-full px-3.5 py-2 bg-red-50 border border-red-200 hover:bg-red-100 text-red-700 rounded-xl text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-1.5 transition">
                             <i data-lucide="trash-2" class="w-4 h-4"></i> Clear / Reset
                         </button>
                     </div>
@@ -493,9 +503,8 @@
 
                 <!-- Itemized Monthly Breakdown -->
                 <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
-                    <div class="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <div class="px-4 sm:px-5 py-4 border-b border-gray-100">
                         <h3 class="font-bold text-gray-900">Items Sold Breakdown</h3>
-                        <span class="text-xs text-gray-500">Calculated from paid transactions for selected month</span>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
@@ -505,6 +514,7 @@
                                     <th class="px-4 sm:px-5 py-3.5">Category</th>
                                     <th class="px-4 sm:px-5 py-3.5 text-center">Qty Sold</th>
                                     <th class="px-4 sm:px-5 py-3.5 text-right">Total Revenue</th>
+                                    <th class="px-4 sm:px-5 py-3.5 text-right">Net Profit</th>
                                     <th class="px-4 sm:px-5 py-3.5 text-right">Actions</th>
                                 </tr>
                             </thead>
@@ -517,9 +527,8 @@
 
                 <!-- Transactions Log (Edit / Delete) -->
                 <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
-                    <div class="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <div class="px-4 sm:px-5 py-4 border-b border-gray-100">
                         <h3 class="font-bold text-gray-900">Transactions</h3>
-                        <span class="text-xs text-gray-500">Click items for pricing breakdown • Edit or delete sales</span>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
@@ -1031,6 +1040,27 @@
         </div>
     </div>
 
+    <!-- Saved Orders Modal -->
+    <div id="saved-orders-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] flex flex-col p-5 sm:p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900">Saved Orders</h3>
+                    <p class="text-xs text-gray-500">Resume a saved order to finish cashing it out.</p>
+                </div>
+                <button onclick="closeSavedOrdersModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="saved-orders-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                <!-- Dynamically populated -->
+            </div>
+            <div class="flex justify-end shrink-0 pt-2 border-t border-gray-100">
+                <button type="button" onclick="closeSavedOrdersModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 hover:bg-gray-200 text-gray-800">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Custom Toast Notification (No alert() used) -->
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 z-50">
         <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
@@ -1069,6 +1099,7 @@
         ];
         let totalTransactions = 2;
 
+        let savedOrders = [];
         let cart = [];
         let activeCategory = 'All';
         let posSortMode = localStorage.getItem('thesource_pos_sort') || 'custom';
@@ -1301,6 +1332,7 @@
                 creditSales,
                 salesHistory,
                 transactions,
+                savedOrders,
                 totalTransactions
             };
         }
@@ -1315,6 +1347,7 @@
             creditSales = Array.isArray(data.creditSales) ? data.creditSales : [];
             salesHistory = Array.isArray(data.salesHistory) ? data.salesHistory : [];
             transactions = Array.isArray(data.transactions) ? data.transactions : [];
+            savedOrders = Array.isArray(data.savedOrders) ? data.savedOrders : [];
             totalTransactions = typeof data.totalTransactions === 'number'
                 ? data.totalTransactions
                 : transactions.length;
@@ -1498,6 +1531,7 @@
             creditSales = [];
             salesHistory = [];
             transactions = [];
+            savedOrders = [];
             totalTransactions = 0;
             cart = [];
             saveData();
@@ -1517,7 +1551,8 @@
             if (monthPicker) monthPicker.value = selectedReportMonth;
             const sortSelect = document.getElementById('pos-sort');
             if (sortSelect) sortSelect.value = posSortMode;
-            document.getElementById('report-month-label').innerText = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            const reportMonthLabel = document.getElementById('report-month-label');
+            if (reportMonthLabel) reportMonthLabel.innerText = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
             document.getElementById('prod-restock').value = todayStr();
             document.getElementById('pay-date').value = todayStr();
             renderAllViews();
@@ -1588,11 +1623,12 @@
             saveData();
         }
 
-        // Render POS Product Grid
+        // Render POS Product Grid (hides out-of-stock items on the register)
         function renderPOSGrid() {
             const search = document.getElementById('pos-search').value.toLowerCase();
             const grid = document.getElementById('pos-grid');
             let filtered = products.filter(p =>
+                p.stock > 0 &&
                 (activeCategory === 'All' || p.category === activeCategory) &&
                 p.name.toLowerCase().includes(search)
             );
@@ -1608,16 +1644,15 @@
             }
 
             if (filtered.length === 0) {
-                grid.innerHTML = `<div class="col-span-full py-12 text-center text-gray-400 text-sm">No products found. Add items from the Inventory tab.</div>`;
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-gray-400 text-sm">No in-stock products found. Restock or add items from the Inventory tab.</div>`;
                 return;
             }
 
             grid.innerHTML = filtered.map(p => {
                 const badge = getProductBadgeText(p.name);
-                const outOfStock = p.stock <= 0;
                 return `
-                    <button onclick="addToCart(${p.id})" ${outOfStock ? 'disabled' : ''}
-                        class="pos-card bg-white border border-gray-200 rounded-2xl p-3.5 sm:p-4 text-left flex flex-col justify-between transition shadow-xs hover:border-blue-400 hover:shadow-md ${outOfStock ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} h-32 sm:h-40">
+                    <button onclick="addToCart(${p.id})"
+                        class="pos-card bg-white border border-gray-200 rounded-2xl p-3.5 sm:p-4 text-left flex flex-col justify-between transition shadow-xs hover:border-blue-400 hover:shadow-md cursor-pointer h-32 sm:h-40">
                         <div class="flex items-start justify-between w-full">
                             <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${p.color || 'bg-blue-100 text-blue-800'} font-bold text-sm sm:text-base flex items-center justify-center">
                                 ${badge}
@@ -1725,6 +1760,9 @@
             document.getElementById('cart-total').innerText = `₱${total.toFixed(2)}`;
             document.getElementById('charge-btn-amount').innerText = `₱${total.toFixed(2)}`;
             document.getElementById('charge-btn').disabled = cart.length === 0;
+            const saveOrderBtn = document.getElementById('save-order-btn');
+            if (saveOrderBtn) saveOrderBtn.disabled = cart.length === 0;
+            updateSavedOrdersBadge();
 
             if (cart.length === 0) {
                 container.innerHTML = `
@@ -1772,6 +1810,111 @@
                     salesHistory.push({ productId: item.productId, qty: item.qty, total: lineTotal, cogsTotal: lineCogs });
                 }
             });
+        }
+
+        // ---- Saved Orders (Hold before Cashing Out) ----
+        function updateSavedOrdersBadge() {
+            const badge = document.getElementById('saved-orders-badge');
+            if (badge) badge.innerText = savedOrders.length;
+        }
+
+        function saveCurrentOrder() {
+            if (cart.length === 0) return;
+            const total = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+            const selectedCustomerId = document.getElementById('cart-customer').value;
+            const selectedCust = selectedCustomerId ? customers.find(c => c.id == selectedCustomerId) : null;
+            const paymentMethod = document.getElementById('payment-method').value;
+            const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            savedOrders.unshift({
+                id: Date.now(),
+                date: todayStr(),
+                time: timeLabel,
+                customerId: selectedCust ? selectedCust.id : '',
+                customerName: selectedCust ? selectedCust.name : 'Walk-in Customer',
+                paymentMethod: paymentMethod || 'Cash',
+                items: cart.map(i => ({ ...i })),
+                total
+            });
+
+            cart = [];
+            document.getElementById('cart-customer').value = '';
+            document.getElementById('payment-method').value = 'Cash';
+            renderCart();
+            saveData();
+            showToast(`Order saved (${selectedCust ? selectedCust.name : 'Walk-in'} — ₱${total.toFixed(2)})!`);
+        }
+
+        function openSavedOrdersModal() {
+            renderSavedOrdersList();
+            document.getElementById('saved-orders-modal').classList.remove('hidden');
+            document.getElementById('saved-orders-modal').classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeSavedOrdersModal() {
+            document.getElementById('saved-orders-modal').classList.add('hidden');
+            document.getElementById('saved-orders-modal').classList.remove('flex');
+        }
+
+        function renderSavedOrdersList() {
+            const listEl = document.getElementById('saved-orders-list');
+            if (!listEl) return;
+            updateSavedOrdersBadge();
+
+            if (savedOrders.length === 0) {
+                listEl.innerHTML = `<div class="py-10 text-center text-gray-400 text-sm">No saved orders yet. Add items to the cart and tap <strong>Save</strong> to hold an order.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = savedOrders.map(order => {
+                const itemsText = (order.items || []).map(i => `${i.qty}x ${i.name}`).join(', ');
+                return `
+                    <div class="p-3.5 bg-gray-50 border border-gray-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold text-gray-900 text-sm">${order.customerName || 'Walk-in Customer'}</span>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">${order.paymentMethod || 'Cash'}</span>
+                                <span class="text-[11px] text-gray-400">${order.date || ''}${order.time ? ' • ' + order.time : ''}</span>
+                            </div>
+                            <p class="text-xs text-gray-600 mt-1 truncate" title="${itemsText.replace(/"/g, '&quot;')}">${itemsText || '—'}</p>
+                            <p class="text-sm font-bold text-blue-600 mt-1">₱${(order.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="resumeSavedOrder(${order.id})" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">Load</button>
+                            <button onclick="deleteSavedOrder(${order.id})" class="px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 transition">Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function resumeSavedOrder(orderId) {
+            const idx = savedOrders.findIndex(o => o.id === orderId);
+            if (idx === -1) return;
+            const order = savedOrders[idx];
+
+            // If there are already items in the current cart, keep them saved automatically
+            if (cart.length > 0) {
+                saveCurrentOrder();
+            }
+
+            cart = (order.items || []).map(i => ({ ...i }));
+            document.getElementById('cart-customer').value = order.customerId || '';
+            document.getElementById('payment-method').value = order.paymentMethod || 'Cash';
+            savedOrders = savedOrders.filter(o => o.id !== orderId);
+
+            closeSavedOrdersModal();
+            renderCart();
+            saveData();
+            showToast(`Loaded order for ${order.customerName || 'Walk-in Customer'}!`);
+        }
+
+        function deleteSavedOrder(orderId) {
+            savedOrders = savedOrders.filter(o => o.id !== orderId);
+            renderSavedOrdersList();
+            saveData();
+            showToast('Saved order deleted.');
         }
 
         // Complete Sale -> Automatically save locally & push to Google Sheets
@@ -2263,15 +2406,17 @@
             const tbody = document.getElementById('report-tbody');
             const sorted = [...breakdown].sort((a, b) => b.total - a.total);
             tbody.innerHTML = sorted.length === 0
-                ? `<tr><td colspan="5" class="px-5 py-6 text-center text-gray-400">No paid sales recorded for ${monthLabel}.</td></tr>`
+                ? `<tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">No paid sales recorded for ${monthLabel}.</td></tr>`
                 : sorted.map(r => {
                 const canEdit = r.productId !== null && r.productId !== undefined;
+                const itemNetProfit = r.total - (r.cogsTotal || 0);
                 return `
                     <tr class="hover:bg-gray-50 transition">
                         <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900">${r.name}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-gray-600">${r.category}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-center font-semibold text-gray-800">${r.qty}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-gray-900">₱${r.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                        <td class="px-4 sm:px-5 py-3.5 text-right font-bold ${itemNetProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}">₱${itemNetProfit.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
                         <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
                             ${canEdit ? `
                                 <button onclick="openEditSalesItemModal(${r.productId})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
