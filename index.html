@@ -525,6 +525,34 @@
                     </div>
                 </div>
 
+                <!-- Comped Items Section (Free / Giveaway Items) -->
+                <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">Comped Items</h3>
+                        <button onclick="openCompedModal()" class="px-3 py-1.5 bg-purple-50 border border-purple-200 hover:bg-purple-100 text-purple-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                            <i data-lucide="gift" class="w-3.5 h-3.5"></i> Add Comped Item
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    <th class="px-4 sm:px-5 py-3.5">Date</th>
+                                    <th class="px-4 sm:px-5 py-3.5">Item Name</th>
+                                    <th class="px-4 sm:px-5 py-3.5">Recipient / Customer</th>
+                                    <th class="px-4 sm:px-5 py-3.5 text-center">Qty</th>
+                                    <th class="px-4 sm:px-5 py-3.5 text-right">Price</th>
+                                    <th class="px-4 sm:px-5 py-3.5">Note</th>
+                                    <th class="px-4 sm:px-5 py-3.5 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="comped-tbody" class="divide-y divide-gray-100 text-sm">
+                                <!-- Dynamically populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <!-- Transactions Log (Edit / Delete) -->
                 <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
                     <div class="px-4 sm:px-5 py-4 border-b border-gray-100">
@@ -915,9 +943,9 @@
         </div>
     </div>
 
-    <!-- Edit Transaction Modal -->
+    <!-- Edit Transaction Modal (Now with Linked Inventory Picker) -->
     <div id="transaction-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-bold text-gray-900">Edit Transaction</h3>
                 <button onclick="closeTransactionModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
@@ -938,28 +966,50 @@
                             class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                     </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Customer</label>
-                    <select id="tx-customer"
-                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
-                        <option value="">Walk-in Customer</option>
-                    </select>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Customer</label>
+                        <select id="tx-customer"
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="">Walk-in Customer</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Payment Method</label>
+                        <select id="tx-payment"
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="Cash">Cash</option>
+                            <option value="E-Wallet">E-Wallet (GCash / Maya)</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Credit">Credit (Pay Later)</option>
+                        </select>
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Payment Method</label>
-                    <select id="tx-payment"
-                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
-                        <option value="Cash">Cash</option>
-                        <option value="E-Wallet">E-Wallet (GCash / Maya)</option>
-                        <option value="Bank Transfer">Bank Transfer</option>
-                        <option value="Credit">Credit (Pay Later)</option>
-                    </select>
+
+                <!-- Linked Inventory Picker for Transaction Items -->
+                <div class="space-y-2.5 p-3 bg-gray-50 border border-gray-200 rounded-xl">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-semibold text-gray-700">Items (from Inventory)</label>
+                        <span class="text-[10px] text-gray-400">Toggle "Free" to comp at ₱0</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <select id="tx-add-product-select"
+                            class="flex-1 min-w-0 px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 outline-none">
+                            <!-- Dynamically populated from inventory -->
+                        </select>
+                        <input type="number" id="tx-add-qty" min="1" value="1"
+                            class="w-16 px-2.5 py-2 bg-white border border-gray-300 rounded-xl text-xs text-center focus:ring-2 focus:ring-blue-500 outline-none">
+                        <button type="button" onclick="addItemToTxEdit()"
+                            class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold whitespace-nowrap transition">
+                            + Add
+                        </button>
+                    </div>
+                    <div id="tx-edit-items-list" class="space-y-1.5 max-h-40 overflow-y-auto">
+                        <!-- Dynamically populated -->
+                    </div>
+                    <input type="hidden" id="tx-items" value="">
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Items Summary</label>
-                    <input type="text" id="tx-items" placeholder="e.g., 2x Cold Brew"
-                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                </div>
+
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Notes</label>
                     <input type="text" id="tx-notes" placeholder="e.g., VIP discount, bundle deal, promo..."
@@ -968,6 +1018,57 @@
                 <div class="pt-2 flex gap-2 justify-end">
                     <button type="button" onclick="closeTransactionModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
                     <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Update Transaction</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Comped Item Modal -->
+    <div id="comped-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <i data-lucide="gift" class="w-5 h-5 text-purple-600"></i> Add Comped Item
+                </h3>
+                <button onclick="closeCompedModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-gray-500">Log a free / giveaway item from your inventory. Price is automatically set to <strong>₱0.00</strong> and noted as <strong>Free</strong>.</p>
+            <form onsubmit="saveCompedItem(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Select Item from Inventory</label>
+                    <select id="comped-product-select" required
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Quantity</label>
+                        <input type="number" id="comped-qty" min="1" value="1" required
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Date</label>
+                        <input type="date" id="comped-date" required
+                            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Recipient / Customer</label>
+                    <select id="comped-customer"
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="">Walk-in / General</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Note</label>
+                    <input type="text" id="comped-note" value="Free" placeholder="Free (e.g., Xmas gift, promo sample)"
+                        class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="pt-2 flex gap-2 justify-end">
+                    <button type="button" onclick="closeCompedModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-sm">Save Comped Item</button>
                 </div>
             </form>
         </div>
@@ -1004,7 +1105,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Note / Reason (optional)</label>
-                    <input type="text" id="override-note-input" placeholder="e.g., VIP discount, bundle deal, promo..."
+                    <input type="text" id="override-note-input" placeholder="e.g., VIP discount, bundle deal, Free..."
                         class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
                 <div class="flex gap-2 justify-end pt-1">
@@ -1101,6 +1202,7 @@
 
         let savedOrders = [];
         let cart = [];
+        let txEditItems = [];
         let activeCategory = 'All';
         let posSortMode = localStorage.getItem('thesource_pos_sort') || 'custom';
         let selectedReportMonth = new Date().toISOString().slice(0, 7);
@@ -1161,20 +1263,23 @@
             return parsed;
         }
 
-        // Single source of truth: compute monthly breakdown from paid transactions
+        // Single source of truth: compute monthly breakdown from paid transactions (excludes ₱0 comped items)
         function computeMonthlyBreakdown(paidTxList) {
             const map = new Map();
             paidTxList.forEach(tx => {
                 const txItems = parseTransactionItems(tx);
                 txItems.forEach(item => {
+                    const qty = Number(item.qty) || 0;
+                    const unitPrice = Number(item.price) || 0;
+                    const lineTotal = item.lineTotal !== undefined ? Number(item.lineTotal) : unitPrice * qty;
+                    if (unitPrice === 0 && lineTotal === 0) return;
+
                     const key = (item.productId !== null && item.productId !== undefined)
                         ? item.productId
                         : `name:${(item.name || 'Unknown').toLowerCase()}`;
                     const prod = (item.productId !== null && item.productId !== undefined)
                         ? products.find(p => p.id === item.productId)
                         : products.find(p => p.name.toLowerCase() === (item.name || '').toLowerCase());
-                    const qty = Number(item.qty) || 0;
-                    const lineTotal = item.lineTotal !== undefined ? Number(item.lineTotal) : (Number(item.price) || 0) * qty;
                     const lineCogs = item.lineCogs !== undefined ? Number(item.lineCogs) : ((prod ? (prod.cogs || 0) : 0) * qty);
 
                     if (map.has(key)) {
@@ -1724,13 +1829,16 @@
             e.preventDefault();
             const id = document.getElementById('override-item-id').value;
             const newPrice = parseFloat(document.getElementById('override-price-input').value);
-            const note = document.getElementById('override-note-input').value.trim();
+            let note = document.getElementById('override-note-input').value.trim();
             const item = cart.find(i => i.id == id);
             if (item && !isNaN(newPrice) && newPrice >= 0) {
                 item.price = newPrice;
+                if (newPrice === 0 && !note) note = 'Free';
                 item.overrideNote = note;
                 renderCart();
-                showToast(`Applied special price ₱${newPrice.toFixed(2)} for ${item.name}`);
+                showToast(newPrice === 0
+                    ? `Marked "${item.name}" as Free (Comped)!`
+                    : `Applied special price ₱${newPrice.toFixed(2)} for ${item.name}`);
             }
             closeOverrideModal();
         }
@@ -1776,12 +1884,13 @@
 
             container.innerHTML = cart.map(item => {
                 const isOverridden = item.originalPrice !== undefined && item.price !== item.originalPrice;
+                const isFree = item.price === 0;
                 return `
                 <div class="flex items-center justify-between bg-gray-50 p-2.5 sm:p-3 rounded-xl border border-gray-100">
                     <div class="min-w-0 pr-2">
                         <p class="font-semibold text-gray-900 text-xs sm:text-sm truncate">${item.name}</p>
                         <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-xs ${isOverridden ? 'text-blue-600 font-semibold' : 'text-gray-500'}">₱${item.price.toFixed(2)}</span>
+                            <span class="text-xs ${isFree ? 'text-purple-600 font-semibold' : isOverridden ? 'text-blue-600 font-semibold' : 'text-gray-500'}">${isFree ? '₱0.00 (Free)' : `₱${item.price.toFixed(2)}`}</span>
                             ${isOverridden ? `<span class="text-[10px] text-gray-400 line-through">₱${item.originalPrice.toFixed(2)}</span>` : ''}
                             <button onclick="openOverrideModal(${item.id})" class="text-[10px] font-semibold text-blue-600 hover:underline">Override</button>
                         </div>
@@ -1800,6 +1909,7 @@
         function addItemsToSalesHistory(txItems) {
             txItems.forEach(item => {
                 const lineTotal = item.lineTotal !== undefined ? item.lineTotal : (item.price * item.qty);
+                if (item.price === 0 && lineTotal === 0) return;
                 const lineCogs = item.lineCogs !== undefined ? item.lineCogs : 0;
                 const existingReport = salesHistory.find(s => s.productId === item.productId);
                 if (existingReport) {
@@ -1894,7 +2004,6 @@
             if (idx === -1) return;
             const order = savedOrders[idx];
 
-            // If there are already items in the current cart, keep them saved automatically
             if (cart.length > 0) {
                 saveCurrentOrder();
             }
@@ -1947,7 +2056,7 @@
                     qty: item.qty,
                     price: item.price,
                     originalPrice: item.originalPrice !== undefined ? item.originalPrice : item.price,
-                    overrideNote: item.overrideNote || '',
+                    overrideNote: item.price === 0 && !item.overrideNote ? 'Free' : (item.overrideNote || ''),
                     lineTotal,
                     lineCogs
                 });
@@ -2016,7 +2125,7 @@
                 date: todayStr(),
                 customerId: selectedCust ? selectedCust.id : '',
                 customerName: selectedCust ? selectedCust.name : 'Walk-in Customer',
-                paymentMethod,
+                paymentMethod: saleTotal === 0 ? 'Comped (Free)' : paymentMethod,
                 paid: !isCredit,
                 addedToRevenue: !isCredit,
                 itemsSummary: txItems.map(i => `${i.qty}x ${i.name}`).join(', '),
@@ -2029,9 +2138,11 @@
             document.getElementById('payment-method').value = 'Cash';
             renderAllViews();
             saveData(true);
-            showToast(isCredit
-                ? `Credit sale recorded (₱${saleTotal.toFixed(2)}) — held in Pending Payment until paid.`
-                : `Sale recorded via ${paymentMethod}! Syncing to sheet...`);
+            showToast(saleTotal === 0
+                ? 'Comped (Free) item(s) recorded!'
+                : isCredit
+                    ? `Credit sale recorded (₱${saleTotal.toFixed(2)}) — held in Pending Payment until paid.`
+                    : `Sale recorded via ${paymentMethod}! Syncing to sheet...`);
         }
 
         // Render Customers Table, Credit Reminders & Cart Dropdown
@@ -2307,6 +2418,52 @@
             renderReports();
         }
 
+        // Render Comped Items Table (all free items in the selected month)
+        function renderCompedItems(monthTxList) {
+            const tbody = document.getElementById('comped-tbody');
+            if (!tbody) return;
+            const compedRows = [];
+            monthTxList.forEach(tx => {
+                const items = parseTransactionItems(tx);
+                items.forEach(item => {
+                    const unitPrice = Number(item.price) || 0;
+                    const lineTotal = item.lineTotal !== undefined ? Number(item.lineTotal) : unitPrice * (Number(item.qty) || 0);
+                    if (unitPrice === 0 || lineTotal === 0) {
+                        compedRows.push({
+                            txId: tx.id,
+                            date: tx.date,
+                            itemName: item.name,
+                            customerName: tx.customerName || 'Walk-in Customer',
+                            qty: item.qty || 1,
+                            note: item.overrideNote || 'Free'
+                        });
+                    }
+                });
+            });
+
+            if (compedRows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">No comped items recorded for this month.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = compedRows.map(row => `
+                <tr class="hover:bg-gray-50 transition">
+                    <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${row.date}</td>
+                    <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${row.itemName}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-gray-700 whitespace-nowrap">${row.customerName}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-center font-semibold text-gray-800">${row.qty}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-purple-600 whitespace-nowrap">₱0.00</td>
+                    <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">${row.note}</span>
+                    </td>
+                    <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
+                        <button onclick="openEditTransactionModal(${row.txId})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
+                        <button onclick="openDeleteTransactionModal(${row.txId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
         // Render Reports
         function renderReports() {
             const currentMonth = selectedReportMonth || todayStr().slice(0, 7);
@@ -2427,6 +2584,7 @@
                 `;
             }).join('');
 
+            renderCompedItems(monthTx);
             renderTransactions();
         }
 
@@ -2486,18 +2644,19 @@
                     const unitPrice = item.price || 0;
                     const origPrice = item.originalPrice !== undefined ? item.originalPrice : unitPrice;
                     const isOverridden = origPrice !== unitPrice;
+                    const isFree = unitPrice === 0;
                     const lineTotal = item.lineTotal !== undefined ? item.lineTotal : unitPrice * (item.qty || 1);
                     return `
                         <div class="p-3.5 flex items-start justify-between gap-3 bg-white">
                             <div class="min-w-0">
                                 <p class="text-sm font-semibold text-gray-900">${item.qty}x ${item.name}</p>
                                 <div class="text-xs text-gray-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                                    <span class="${isOverridden ? 'text-blue-600 font-semibold' : ''}">₱${unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })} each</span>
+                                    <span class="${isFree ? 'text-purple-600 font-semibold' : isOverridden ? 'text-blue-600 font-semibold' : ''}">${isFree ? '₱0.00 (Free)' : `₱${unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })} each`}</span>
                                     ${isOverridden ? `<span class="line-through text-gray-400">₱${origPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span><span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold">Override</span>` : ''}
                                 </div>
                                 ${item.overrideNote ? `<p class="text-[11px] text-amber-700 mt-1">Note: ${item.overrideNote}</p>` : ''}
                             </div>
-                            <span class="text-sm font-bold text-gray-900 whitespace-nowrap">₱${lineTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                            <span class="text-sm font-bold ${isFree ? 'text-purple-600' : 'text-gray-900'} whitespace-nowrap">₱${lineTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                         </div>
                     `;
                 }).join('');
@@ -2510,6 +2669,73 @@
         function closeTransactionBreakdownModal() {
             document.getElementById('transaction-breakdown-modal').classList.add('hidden');
             document.getElementById('transaction-breakdown-modal').classList.remove('flex');
+        }
+
+        // ---- Add Comped Item Modal Handlers ----
+        function openCompedModal() {
+            const sel = document.getElementById('comped-product-select');
+            if (products.length === 0) {
+                showToast('Add products to Inventory first.');
+                return;
+            }
+            sel.innerHTML = products.map(p => `<option value="${p.id}">${p.name} (Stock: ${p.stock})</option>`).join('');
+            const custSel = document.getElementById('comped-customer');
+            custSel.innerHTML = `<option value="">Walk-in / General</option>` +
+                customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            document.getElementById('comped-qty').value = 1;
+            document.getElementById('comped-date').value = todayStr();
+            document.getElementById('comped-note').value = 'Free';
+            document.getElementById('comped-modal').classList.remove('hidden');
+            document.getElementById('comped-modal').classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeCompedModal() {
+            document.getElementById('comped-modal').classList.add('hidden');
+            document.getElementById('comped-modal').classList.remove('flex');
+        }
+
+        function saveCompedItem(e) {
+            e.preventDefault();
+            const productId = Number(document.getElementById('comped-product-select').value);
+            const qty = Math.max(1, parseInt(document.getElementById('comped-qty').value, 10) || 1);
+            const date = document.getElementById('comped-date').value || todayStr();
+            const customerId = document.getElementById('comped-customer').value;
+            const note = document.getElementById('comped-note').value.trim() || 'Free';
+            const prod = products.find(p => p.id === productId);
+            if (!prod) return;
+
+            prod.stock = Math.max(0, prod.stock - qty);
+            const cust = customerId ? customers.find(c => c.id == customerId) : null;
+            const txId = Date.now() + Math.floor(Math.random() * 1000);
+
+            transactions.unshift({
+                id: txId,
+                date,
+                customerId: cust ? cust.id : '',
+                customerName: cust ? cust.name : 'Walk-in / General',
+                paymentMethod: 'Comped (Free)',
+                paid: true,
+                addedToRevenue: false,
+                itemsSummary: `${qty}x ${prod.name}`,
+                notes: `${prod.name}: ${note}`,
+                items: [{
+                    productId: prod.id,
+                    name: prod.name,
+                    qty,
+                    price: 0,
+                    originalPrice: prod.price,
+                    overrideNote: note,
+                    lineTotal: 0,
+                    lineCogs: (prod.cogs || 0) * qty
+                }],
+                total: 0
+            });
+
+            closeCompedModal();
+            renderAllViews();
+            saveData(true);
+            showToast(`Added ${qty}x ${prod.name} to Comped Items (₱0.00 - Free)!`);
         }
 
         // Stock Count Locking / Add / Edit helpers for Edit Product Modal
@@ -3128,19 +3354,110 @@
             showToast(cust ? `Deleted "${cust.name}".` : 'Contact deleted.');
         }
 
+        // ---- Transaction Edit / Inventory Picker Helpers ----
+        function renderTxEditItems() {
+            const listEl = document.getElementById('tx-edit-items-list');
+            if (!listEl) return;
+            if (txEditItems.length === 0) {
+                listEl.innerHTML = `<p class="text-[11px] text-gray-400 text-center py-2">No items selected yet. Choose a product above and click <strong>+ Add</strong>.</p>`;
+            } else {
+                listEl.innerHTML = txEditItems.map((item, idx) => {
+                    const isFree = (Number(item.price) || 0) === 0;
+                    const lineTotal = (Number(item.price) || 0) * (Number(item.qty) || 0);
+                    return `
+                        <div class="flex items-center justify-between gap-2 bg-white border border-gray-200 rounded-lg px-2.5 py-2 text-xs">
+                            <div class="min-w-0 flex-1">
+                                <p class="font-semibold text-gray-900 truncate">${item.qty}x ${item.name}</p>
+                                <p class="text-[10px] ${isFree ? 'text-purple-600 font-semibold' : 'text-gray-500'}">
+                                    ${isFree ? '₱0.00 (Free)' : `₱${lineTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                                </p>
+                            </div>
+                            <label class="flex items-center gap-1 text-[10px] font-semibold text-purple-700 cursor-pointer shrink-0">
+                                <input type="checkbox" ${isFree ? 'checked' : ''} onchange="toggleTxEditItemFree(${idx}, this.checked)" class="rounded border-purple-300 text-purple-600">
+                                Free
+                            </label>
+                            <button type="button" onclick="removeTxEditItem(${idx})" class="text-red-500 hover:text-red-700 font-bold px-1.5 py-0.5 rounded hover:bg-red-50 transition" title="Remove">×</button>
+                        </div>
+                    `;
+                }).join('');
+            }
+            const summary = txEditItems.map(i => `${i.qty}x ${i.name}`).join(', ');
+            document.getElementById('tx-items').value = summary;
+            const computedTotal = txEditItems.reduce((s, i) => s + ((Number(i.price) || 0) * (Number(i.qty) || 0)), 0);
+            document.getElementById('tx-total').value = computedTotal.toFixed(2);
+        }
+
+        function addItemToTxEdit() {
+            const sel = document.getElementById('tx-add-product-select');
+            const qty = Math.max(1, parseInt(document.getElementById('tx-add-qty').value, 10) || 1);
+            const prodId = Number(sel.value);
+            const prod = products.find(p => p.id === prodId);
+            if (!prod) return;
+
+            const existing = txEditItems.find(i => i.productId === prod.id && (Number(i.price) || 0) > 0);
+            if (existing) {
+                existing.qty += qty;
+                existing.lineTotal = existing.price * existing.qty;
+                existing.lineCogs = (prod.cogs || 0) * existing.qty;
+            } else {
+                txEditItems.push({
+                    productId: prod.id,
+                    name: prod.name,
+                    qty,
+                    price: prod.price,
+                    originalPrice: prod.price,
+                    overrideNote: '',
+                    lineTotal: prod.price * qty,
+                    lineCogs: (prod.cogs || 0) * qty
+                });
+            }
+            document.getElementById('tx-add-qty').value = 1;
+            renderTxEditItems();
+        }
+
+        function toggleTxEditItemFree(idx, isFree) {
+            const item = txEditItems[idx];
+            if (!item) return;
+            const prod = products.find(p => p.id === item.productId);
+            if (isFree) {
+                if (item.originalPrice === undefined) item.originalPrice = item.price || (prod ? prod.price : 0);
+                item.price = 0;
+                item.lineTotal = 0;
+                item.overrideNote = 'Free';
+            } else {
+                const restore = item.originalPrice !== undefined && item.originalPrice > 0
+                    ? item.originalPrice
+                    : (prod ? prod.price : 0);
+                item.price = restore;
+                item.lineTotal = restore * (item.qty || 1);
+                if (item.overrideNote === 'Free') item.overrideNote = '';
+            }
+            renderTxEditItems();
+        }
+
+        function removeTxEditItem(idx) {
+            txEditItems.splice(idx, 1);
+            renderTxEditItems();
+        }
+
         // Transaction Edit / Delete Modal Handlers
         function openEditTransactionModal(id) {
             const tx = transactions.find(t => t.id === id);
             if (!tx) return;
             document.getElementById('tx-edit-id').value = tx.id;
             document.getElementById('tx-date').value = tx.date || todayStr();
-            document.getElementById('tx-total').value = (tx.total || 0).toFixed(2);
             document.getElementById('tx-payment').value = tx.paymentMethod || 'Cash';
-            document.getElementById('tx-items').value = tx.itemsSummary || '';
-            const txItems = parseTransactionItems(tx);
+            txEditItems = parseTransactionItems(tx);
+            const txAddSel = document.getElementById('tx-add-product-select');
+            txAddSel.innerHTML = products.length > 0
+                ? products.map(p => `<option value="${p.id}">${p.name} (₱${p.price.toFixed(2)})</option>`).join('')
+                : `<option value="">No inventory items</option>`;
+            document.getElementById('tx-add-qty').value = 1;
+            renderTxEditItems();
+            document.getElementById('tx-total').value = (tx.total || 0).toFixed(2);
             const derivedNotes = tx.notes !== undefined
                 ? tx.notes
-                : txItems
+                : txEditItems
                     .filter(i => i.overrideNote)
                     .map(i => `${i.name}: ${i.overrideNote}`)
                     .join(' | ');
@@ -3184,7 +3501,11 @@
             tx.date = document.getElementById('tx-date').value;
             tx.total = newTotal;
             tx.paymentMethod = document.getElementById('tx-payment').value;
-            tx.itemsSummary = document.getElementById('tx-items').value.trim();
+            tx.items = txEditItems.map(i => ({
+                ...i,
+                lineTotal: (Number(i.price) || 0) * (Number(i.qty) || 0)
+            }));
+            tx.itemsSummary = tx.items.map(i => `${i.qty}x ${i.name}`).join(', ');
             tx.notes = document.getElementById('tx-notes').value.trim();
             tx.customerId = newCust ? newCust.id : '';
             tx.customerName = newCust ? newCust.name : 'Walk-in Customer';
