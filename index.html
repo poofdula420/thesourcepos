@@ -54,12 +54,21 @@
                 <p id="pin-lock-subtitle" class="text-xs text-gray-500 mt-1">Enter your PIN to unlock the terminal</p>
             </div>
             <form onsubmit="unlockWithPin(event)" class="space-y-3">
+                <div id="pin-lock-url-wrap" class="hidden text-left space-y-1">
+                    <label for="pin-lock-url-input" class="block text-[11px] font-semibold text-gray-600">Backend Web App URL</label>
+                    <input type="url" id="pin-lock-url-input" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"
+                        class="w-full px-3 py-2.5 text-xs border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
                 <input type="password" id="pin-lock-input" inputmode="numeric" autocomplete="off" required placeholder="Enter PIN"
                     class="w-full px-4 py-3 text-center tracking-widest text-lg font-bold border border-gray-300 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none">
                 <p id="pin-lock-error" class="hidden text-xs font-medium text-red-600"></p>
                 <button type="submit" id="pin-lock-btn"
                     class="w-full py-3 rounded-2xl font-bold text-white bg-blue-600 hover:bg-blue-700 transition shadow-sm text-sm">
                     Unlock POS
+                </button>
+                <button type="button" id="pin-lock-url-toggle" onclick="toggleLockUrlInput()"
+                    class="w-full text-[11px] font-semibold text-gray-500 hover:text-blue-600 transition pt-1">
+                    Change Backend URL
                 </button>
             </form>
         </div>
@@ -123,7 +132,7 @@
             </button>
             <button onclick="openSyncModal()" id="sync-btn" class="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 transition flex items-center gap-1.5 text-xs font-semibold text-gray-700" title="Cloud Sync Settings">
                 <span id="sync-dot" class="sync-dot w-2 h-2 rounded-full bg-amber-400"></span>
-                <span id="sync-label">Set PIN</span>
+                <span id="sync-label">Set URL</span>
                 <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
             </button>
             <div class="hidden md:block">
@@ -1246,10 +1255,10 @@
         let originalEditStock = 0;
 
         // ---- Persistent Storage (localStorage) + Google Apps Script Cloud Sync ----
+        // Backend Web App URL is intentionally NOT hardcoded here so it stays out of public repos.
         const STORAGE_KEY = 'thesource_pos_data_v2';
         const SYNC_URL_KEY = 'thesource_pos_sync_url';
         const SYNC_PIN_KEY = 'thesource_pos_sync_pin';
-        const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzUQaiHdwM7hwDWYkRmHu1HfKfcbpm5W9jQiOLxmUSl8M7jYAWcC2GPSljWic-Evqjwpw/exec';
         let sessionPin = '';
         let isUnlocked = false;
         let lastHiddenAt = 0;
@@ -1425,9 +1434,23 @@
 
         function getSyncConfig() {
             return {
-                url: localStorage.getItem(SYNC_URL_KEY) || DEFAULT_SYNC_URL,
+                url: (localStorage.getItem(SYNC_URL_KEY) || '').trim(),
                 pin: sessionPin || localStorage.getItem(SYNC_PIN_KEY) || ''
             };
+        }
+
+        function toggleLockUrlInput() {
+            const wrap = document.getElementById('pin-lock-url-wrap');
+            const input = document.getElementById('pin-lock-url-input');
+            const toggleBtn = document.getElementById('pin-lock-url-toggle');
+            if (!wrap) return;
+            const willShow = wrap.classList.contains('hidden');
+            wrap.classList.toggle('hidden', !willShow);
+            if (toggleBtn) toggleBtn.innerText = willShow ? 'Hide Backend URL' : 'Change Backend URL';
+            if (willShow && input) {
+                input.value = (localStorage.getItem(SYNC_URL_KEY) || '').trim();
+                input.focus();
+            }
         }
 
         function lockPOS() {
@@ -1435,13 +1458,29 @@
             sessionPin = '';
             const screen = document.getElementById('pin-lock-screen');
             const input = document.getElementById('pin-lock-input');
+            const urlWrap = document.getElementById('pin-lock-url-wrap');
+            const urlInput = document.getElementById('pin-lock-url-input');
+            const urlToggle = document.getElementById('pin-lock-url-toggle');
             const err = document.getElementById('pin-lock-error');
             const subtitle = document.getElementById('pin-lock-subtitle');
+            const savedUrl = (localStorage.getItem(SYNC_URL_KEY) || '').trim();
             const savedPin = localStorage.getItem(SYNC_PIN_KEY) || '';
             if (subtitle) {
-                subtitle.innerText = savedPin
-                    ? 'Enter your PIN to unlock the terminal'
-                    : 'Enter your secret PIN (matches Code.gs)';
+                subtitle.innerText = !savedUrl
+                    ? 'First-time setup: paste your Web App URL & PIN'
+                    : (savedPin ? 'Enter your PIN to unlock the terminal' : 'Enter your secret PIN (matches Code.gs)');
+            }
+            if (urlWrap && urlInput && urlToggle) {
+                if (!savedUrl) {
+                    urlWrap.classList.remove('hidden');
+                    urlInput.value = '';
+                    urlToggle.classList.add('hidden');
+                } else {
+                    urlWrap.classList.add('hidden');
+                    urlInput.value = savedUrl;
+                    urlToggle.classList.remove('hidden');
+                    urlToggle.innerText = 'Change Backend URL';
+                }
             }
             if (err) {
                 err.classList.add('hidden');
@@ -1452,25 +1491,51 @@
                 screen.classList.remove('hidden');
                 screen.classList.add('flex');
             }
-            setTimeout(() => { if (input) input.focus(); }, 100);
+            setTimeout(() => {
+                if (!savedUrl && urlInput) urlInput.focus();
+                else if (input) input.focus();
+            }, 100);
         }
 
         async function unlockWithPin(e) {
             e.preventDefault();
             const input = document.getElementById('pin-lock-input');
+            const urlWrap = document.getElementById('pin-lock-url-wrap');
+            const urlInput = document.getElementById('pin-lock-url-input');
+            const urlToggle = document.getElementById('pin-lock-url-toggle');
             const err = document.getElementById('pin-lock-error');
             const btn = document.getElementById('pin-lock-btn');
             const entered = (input.value || '').trim();
+            const isUrlVisible = urlWrap && !urlWrap.classList.contains('hidden');
+            const typedUrl = (isUrlVisible && urlInput) ? (urlInput.value || '').trim() : '';
+            const url = typedUrl || (localStorage.getItem(SYNC_URL_KEY) || '').trim();
             if (!entered) return;
 
             err.classList.add('hidden');
+
+            if (!url) {
+                if (urlWrap) urlWrap.classList.remove('hidden');
+                if (urlToggle) urlToggle.classList.add('hidden');
+                err.innerText = 'Please paste your Apps Script Web App URL.';
+                err.classList.remove('hidden');
+                if (urlInput) urlInput.focus();
+                return;
+            }
+            if (!url.startsWith('https://')) {
+                if (urlWrap) urlWrap.classList.remove('hidden');
+                err.innerText = 'Web App URL must start with https://';
+                err.classList.remove('hidden');
+                if (urlInput) urlInput.focus();
+                return;
+            }
+
             btn.disabled = true;
             btn.innerText = 'Checking...';
 
-            const url = localStorage.getItem(SYNC_URL_KEY) || DEFAULT_SYNC_URL;
             const savedPin = localStorage.getItem(SYNC_PIN_KEY) || '';
             let verified = false;
             let pulledData = null;
+            let reachedBackend = false;
 
             try {
                 const sep = url.includes('?') ? '&' : '?';
@@ -1480,10 +1545,12 @@
                     cache: 'no-store'
                 });
                 const json = await res.json();
+                reachedBackend = true;
                 if (json && json.ok) {
                     verified = true;
                     pulledData = json.data || null;
                 } else {
+                    if (typedUrl) localStorage.setItem(SYNC_URL_KEY, typedUrl);
                     err.innerText = (json && json.error) ? json.error : 'Incorrect PIN. Please try again.';
                     err.classList.remove('hidden');
                     btn.disabled = false;
@@ -1492,6 +1559,14 @@
                     return;
                 }
             } catch (networkErr) {
+                if (typedUrl) {
+                    err.innerText = 'Could not reach that Web App URL. Double-check the link and try again.';
+                    err.classList.remove('hidden');
+                    btn.disabled = false;
+                    btn.innerText = 'Unlock POS';
+                    if (urlInput) urlInput.focus();
+                    return;
+                }
                 if (!savedPin || entered === savedPin) {
                     verified = true;
                 } else {
@@ -1505,6 +1580,7 @@
             }
 
             if (verified) {
+                localStorage.setItem(SYNC_URL_KEY, url);
                 sessionPin = entered;
                 localStorage.setItem(SYNC_PIN_KEY, entered);
                 isUnlocked = true;
@@ -1516,10 +1592,12 @@
                     renderAllViews();
                     const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                     setSyncIndicator('synced', `Pulled ${t}`);
+                } else if (reachedBackend) {
+                    setSyncIndicator('synced', 'Connected');
                 } else {
-                    setSyncIndicator('idle', 'Unlocked');
+                    setSyncIndicator('error', 'Offline');
                 }
-                showToast('POS unlocked!');
+                showToast(reachedBackend ? 'POS unlocked!' : 'Unlocked offline — update Backend URL in Cloud Sync if rotated.');
             }
 
             btn.disabled = false;
@@ -1595,7 +1673,7 @@
             if (url && pin) {
                 pushToCloud(false, autoPushToast);
             } else if (autoPushToast) {
-                showToast('Saved locally. Open Cloud Sync to set PIN for Google Sheets.');
+                showToast('Saved locally. Open Cloud Sync to set your Web App URL and PIN.');
             }
         }
 
@@ -1612,8 +1690,8 @@
         async function pushToCloud(showMessage = false, notifyOnAuto = false) {
             const { url, pin } = getSyncConfig();
             if (!url || !pin) {
-                setSyncIndicator('idle', 'Set PIN');
-                if (showMessage) showToast('Enter your Apps Script URL and PIN first.');
+                setSyncIndicator('idle', !url ? 'Set URL' : 'Set PIN');
+                if (showMessage) showToast('Enter your Apps Script Web App URL and PIN first.');
                 return false;
             }
             setSyncIndicator('syncing', 'Pushing...');
@@ -1651,8 +1729,8 @@
         async function pullFromCloud(showMessage = false) {
             const { url, pin } = getSyncConfig();
             if (!url || !pin) {
-                setSyncIndicator('idle', 'Set PIN');
-                if (showMessage) showToast('Enter your Apps Script URL and PIN first.');
+                setSyncIndicator('idle', !url ? 'Set URL' : 'Set PIN');
+                if (showMessage) showToast('Enter your Apps Script Web App URL and PIN first.');
                 return false;
             }
             setSyncIndicator('syncing', 'Pulling...');
@@ -1708,13 +1786,27 @@
         async function saveSyncSettings() {
             const url = document.getElementById('sync-url-input').value.trim();
             const pin = document.getElementById('sync-pin-input').value.trim();
-            localStorage.setItem(SYNC_URL_KEY, url);
-            localStorage.setItem(SYNC_PIN_KEY, pin);
+            if (url && !url.startsWith('https://')) {
+                showToast('Web App URL must start with https://');
+                return;
+            }
+            if (url) {
+                localStorage.setItem(SYNC_URL_KEY, url);
+            } else {
+                localStorage.removeItem(SYNC_URL_KEY);
+            }
+            if (pin) {
+                localStorage.setItem(SYNC_PIN_KEY, pin);
+                sessionPin = pin;
+            } else {
+                localStorage.removeItem(SYNC_PIN_KEY);
+                sessionPin = '';
+            }
             closeSyncModal();
             if (url && pin) {
                 await pullFromCloud(true);
             } else {
-                setSyncIndicator('idle', 'Set PIN');
+                setSyncIndicator('idle', url ? 'Set PIN' : 'Set URL');
             }
         }
 
