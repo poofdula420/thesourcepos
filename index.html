@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TheSource POS v1.9.17 (Build 126) -->
+<!-- TheSource POS v1.9.18 (Build 127) -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -72,7 +72,7 @@
                     Change Backend URL
                 </button>
             </form>
-            <p class="text-[10px] text-gray-400 font-medium">v1.9.17 (126)</p>
+            <p class="text-[10px] text-gray-400 font-medium">v1.9.18 (127)</p>
         </div>
     </div>
 
@@ -311,9 +311,15 @@
 
                 <!-- Customer Credit Purchases Log (Moved to top below reminder banner) -->
                 <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
-                    <div class="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <div class="px-4 sm:px-5 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
                         <h3 class="font-bold text-gray-900">Customer Credit Purchases</h3>
-                        <span class="text-xs text-gray-500">Weekly reminders trigger every 7 days</span>
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-xs text-gray-500">Weekly reminders trigger every 7 days</span>
+                            <button type="button" id="clear-settled-credits-btn" onclick="openClearSettledCreditsModal()"
+                                class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 transition whitespace-nowrap">
+                                Clear Settled
+                            </button>
+                        </div>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
@@ -639,7 +645,7 @@
                 </div>
                 <button type="button" onclick="saveSyncSettings()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Save & Sync</button>
             </div>
-            <p class="text-[10px] text-gray-400 text-center">Build: v1.9.17 (126)</p>
+            <p class="text-[10px] text-gray-400 text-center">Build: v1.9.18 (127)</p>
         </div>
     </div>
 
@@ -900,11 +906,27 @@
                     <input type="date" id="mark-paid-date" required
                         class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
+                <label class="flex items-start gap-2 text-xs font-medium text-gray-600 cursor-pointer pt-0.5">
+                    <input type="checkbox" id="mark-paid-remove-row" class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                    <span>Remove from Credit Purchases after settling <span class="text-gray-400">(still tracked in Reports → Transactions)</span></span>
+                </label>
                 <div class="flex gap-2 justify-end pt-1">
                     <button type="button" onclick="closeMarkCreditPaidModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
                     <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">Confirm Paid</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Remove Settled Credit Entry Confirmation Modal -->
+    <div id="delete-credit-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
+            <h3 id="delete-credit-title" class="text-lg font-bold text-gray-900">Delete Settled Entry?</h3>
+            <p id="delete-credit-desc" class="text-sm text-gray-600">Remove this settled entry from Customer Credit Purchases? It remains safely tracked under <strong>Reports → Transactions</strong> with its settled note.</p>
+            <div class="flex gap-2 justify-end pt-1">
+                <button type="button" onclick="closeDeleteCreditModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                <button type="button" onclick="confirmDeleteCredit()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Delete</button>
+            </div>
         </div>
     </div>
 
@@ -1212,6 +1234,22 @@
             return `${yr}-${mo}-${day}`;
         };
         const currentMonthStr = () => todayStr().slice(0, 7);
+        const parseLocalDate = (dateStr) => {
+            if (!dateStr || typeof dateStr !== 'string') return null;
+            const m = dateStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (!m) return null;
+            return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        };
+        const formatDateMDY = (dateStr) => {
+            const d = parseLocalDate(dateStr);
+            if (!d) return dateStr || '—';
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        };
+        const formatMonthDay = (dateStr) => {
+            const d = parseLocalDate(dateStr);
+            if (!d) return dateStr || '';
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        };
         const fmtPeso = (val) => `₱${Number(val || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         const isPartnerType = (t) => t === 'Partner Payout' || t === 'Supplier Share';
 
@@ -1278,6 +1316,7 @@
         let pendingDeleteConsignmentId = null;
         let pendingDeleteSupplierPaymentId = null;
         let pendingDeleteCustomerId = null;
+        let pendingDeleteCreditId = null;
         let pendingDeleteTransactionId = null;
         let pendingDeleteSalesItemProductId = null;
         let originalEditStock = 0;
@@ -1348,6 +1387,73 @@
                 return true;
             }
             return false;
+        }
+
+        // Resolve existing notes for a transaction (including legacy item override notes)
+        function getTransactionNotes(tx) {
+            if (!tx) return '';
+            if (tx.notes !== undefined) return String(tx.notes || '').trim();
+            return parseTransactionItems(tx)
+                .filter(i => i.overrideNote)
+                .map(i => `${i.name}: ${i.overrideNote}`)
+                .join(' | ');
+        }
+
+        // Match a creditSales entry back to its transaction (supports both unpaid & already-settled legacy entries)
+        function findTransactionForCredit(entry) {
+            if (!entry) return null;
+            if (entry.transactionId) {
+                const byId = transactions.find(t => t.id === entry.transactionId);
+                if (byId) return byId;
+            }
+            if (!entry.paid) {
+                const unpaidMatch = transactions.find(t =>
+                    t.paymentMethod === 'Credit' &&
+                    t.customerId == entry.customerId &&
+                    t.date === entry.date &&
+                    Math.abs((t.total || 0) - (entry.amount || 0)) < 0.01
+                );
+                if (unpaidMatch) return unpaidMatch;
+            }
+            return transactions.find(t =>
+                t.customerId == entry.customerId &&
+                t.date === entry.date &&
+                Math.abs((t.total || 0) - (entry.amount || 0)) < 0.01 &&
+                (!entry.paid || !t.datePaid || t.datePaid === entry.datePaid)
+            ) || null;
+        }
+
+        function buildSettledNote(datePaid, paymentMethod) {
+            const monthDay = formatMonthDay(datePaid || todayStr());
+            const method = String(paymentMethod || '').trim();
+            return method ? `settled ${monthDay}, ${method}` : `settled ${monthDay}`;
+        }
+
+        function appendSettledNoteToTransaction(tx, datePaid, paymentMethod) {
+            if (!tx) return false;
+            const settledText = buildSettledNote(datePaid, paymentMethod);
+            const currentNotes = getTransactionNotes(tx);
+            if (currentNotes.toLowerCase().includes(settledText.toLowerCase())) {
+                return false;
+            }
+            tx.notes = currentNotes ? `${currentNotes} | ${settledText}` : settledText;
+            return true;
+        }
+
+        // Backfill settled notes for any already-paid credit entries loaded from storage/cloud
+        function syncSettledCreditNotes() {
+            let changed = false;
+            creditSales.forEach(entry => {
+                if (!entry || !entry.paid) return;
+                const tx = findTransactionForCredit(entry);
+                if (!tx) return;
+                const paidDate = entry.datePaid || tx.datePaid || entry.date || todayStr();
+                const method = entry.paymentMethod || tx.paymentMethod || '';
+                if (appendSettledNoteToTransaction(tx, paidDate, method)) {
+                    changed = true;
+                }
+            });
+            return changed;
         }
 
         // Parse items array from a transaction, preserving historical unitCogs if present
@@ -1691,6 +1797,7 @@
                 ? data.totalTransactions
                 : transactions.length;
             cart = [];
+            syncSettledCreditNotes();
         }
 
         function saveLocalOnly() {
@@ -2405,6 +2512,7 @@
                 }).join('');
 
             const unpaidCredits = creditSales.filter(c => !c.paid);
+            const settledCount = creditSales.length - unpaidCredits.length;
             const totalOwed = unpaidCredits.reduce((s, c) => s + (c.amount || 0), 0);
             const banner = document.getElementById('credit-reminder-banner');
             if (unpaidCredits.length > 0) {
@@ -2415,27 +2523,40 @@
                 banner.classList.add('hidden');
             }
 
+            const clearSettledBtn = document.getElementById('clear-settled-credits-btn');
+            if (clearSettledBtn) {
+                if (settledCount > 0) {
+                    clearSettledBtn.classList.remove('hidden');
+                    clearSettledBtn.innerText = `Clear Settled (${settledCount})`;
+                } else {
+                    clearSettledBtn.classList.add('hidden');
+                }
+            }
+
             const creditTbody = document.getElementById('credit-tbody');
             if (creditSales.length === 0) {
                 creditTbody.innerHTML = `<tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">No credit purchases recorded.</td></tr>`;
             } else {
                 const now = new Date();
+                const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
                 creditTbody.innerHTML = creditSales.map(c => {
-                    const daysAgo = Math.max(0, Math.floor((now - new Date(c.date)) / (1000 * 60 * 60 * 24)));
-                    const safeDays = isNaN(daysAgo) ? 0 : daysAgo;
+                    const purchaseDate = parseLocalDate(c.date);
+                    const daysAgo = purchaseDate
+                        ? Math.max(0, Math.floor((todayMidnight - purchaseDate) / (1000 * 60 * 60 * 24)))
+                        : 0;
                     const safeId = Number(c.id) || 0;
                     const reminderBadge = c.paid
                         ? `<span class="text-xs text-gray-400">—</span>`
-                        : safeDays >= 7
-                            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-600">Due (${safeDays}d ago)</span>`
-                            : `<span class="text-xs text-gray-500">In ${7 - safeDays}d</span>`;
+                        : daysAgo >= 7
+                            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-600">Due (${daysAgo}d ago)</span>`
+                            : `<span class="text-xs text-gray-500">In ${7 - daysAgo}d</span>`;
                     const datePaidCell = c.paid
-                        ? `<div class="text-xs text-gray-700 font-medium">${escapeHtml(c.datePaid || '—')}</div>${c.paymentMethod ? `<div class="text-[10px] text-gray-400">${escapeHtml(c.paymentMethod)}</div>` : ''}`
+                        ? `<div class="text-xs text-gray-700 font-medium">${escapeHtml(c.datePaid ? formatDateMDY(c.datePaid) : '—')}</div>${c.paymentMethod ? `<div class="text-[10px] text-gray-400">${escapeHtml(c.paymentMethod)}</div>` : ''}`
                         : `<span class="text-xs text-gray-400">—</span>`;
                     return `
                         <tr class="hover:bg-gray-50 transition">
                             <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${escapeHtml(c.customerName)}</td>
-                            <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${escapeHtml(c.date)}</td>
+                            <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${escapeHtml(formatDateMDY(c.date))}</td>
                             <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">${reminderBadge}</td>
                             <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">${fmtPeso(c.amount)}</td>
                             <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">
@@ -2448,7 +2569,7 @@
                             <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap">
                                 ${!c.paid
                                     ? `<button onclick="openMarkCreditPaidModal(${safeId})" class="text-xs font-semibold text-emerald-600 hover:text-emerald-800 px-2.5 py-1 rounded-lg hover:bg-emerald-50 transition">Mark Paid</button>`
-                                    : `<span class="text-xs text-gray-400">Settled</span>`
+                                    : `<button onclick="openDeleteCreditModal(${safeId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>`
                                 }
                             </td>
                         </tr>
@@ -2465,6 +2586,7 @@
             document.getElementById('mark-paid-summary').innerText = `${fmtPeso(entry.amount)} for ${entry.customerName}`;
             document.getElementById('mark-paid-method').value = 'Cash';
             document.getElementById('mark-paid-date').value = todayStr();
+            document.getElementById('mark-paid-remove-row').checked = false;
             document.getElementById('mark-credit-paid-modal').classList.remove('hidden');
             document.getElementById('mark-credit-paid-modal').classList.add('flex');
             lucide.createIcons();
@@ -2480,6 +2602,7 @@
             const id = Number(document.getElementById('mark-paid-credit-id').value);
             const paymentMethod = document.getElementById('mark-paid-method').value;
             const datePaid = document.getElementById('mark-paid-date').value || todayStr();
+            const removeAfterSettle = document.getElementById('mark-paid-remove-row').checked;
 
             const entry = creditSales.find(c => c.id === id);
             if (!entry || entry.paid) return;
@@ -2490,22 +2613,85 @@
             const cust = customers.find(c => c.id === entry.customerId);
             if (cust) cust.creditBalance = Math.max(0, (cust.creditBalance || 0) - entry.amount);
 
-            const tx = transactions.find(t =>
-                (entry.transactionId && t.id === entry.transactionId) ||
-                (!entry.transactionId && t.paymentMethod === 'Credit' && t.customerId == entry.customerId && t.date === entry.date && Math.abs((t.total || 0) - (entry.amount || 0)) < 0.01)
-            );
+            const tx = findTransactionForCredit(entry);
             if (tx) {
                 tx.paid = true;
                 tx.paymentMethod = paymentMethod;
                 tx.datePaid = datePaid;
                 tx.addedToRevenue = true;
+                appendSettledNoteToTransaction(tx, datePaid, paymentMethod);
+            }
+
+            if (removeAfterSettle) {
+                creditSales = creditSales.filter(c => c.id !== id);
             }
 
             syncSalesHistoryFromPaidTransactions();
             closeMarkCreditPaidModal();
             renderAllViews();
             saveData(true);
-            showToast(`Credit payment of ${fmtPeso(entry.amount)} settled via ${paymentMethod} (${datePaid})!`);
+            showToast(`Credit payment of ${fmtPeso(entry.amount)} settled (${buildSettledNote(datePaid, paymentMethod)})!`);
+        }
+
+        function openDeleteCreditModal(id) {
+            const entry = creditSales.find(c => c.id === id);
+            if (!entry || !entry.paid) return;
+            pendingDeleteCreditId = id;
+            document.getElementById('delete-credit-title').innerText = 'Delete Settled Entry?';
+            document.getElementById('delete-credit-desc').innerHTML = `Remove <span class="font-semibold text-gray-900">${escapeHtml(entry.customerName)} (${escapeHtml(fmtPeso(entry.amount))}, settled ${escapeHtml(formatDateMDY(entry.datePaid || entry.date))})</span> from Customer Credit Purchases? It remains safely tracked under <strong>Reports → Transactions</strong> with its settled note.`;
+            document.getElementById('delete-credit-modal').classList.remove('hidden');
+            document.getElementById('delete-credit-modal').classList.add('flex');
+        }
+
+        function openClearSettledCreditsModal() {
+            const settledCount = creditSales.filter(c => c.paid).length;
+            if (settledCount === 0) return;
+            pendingDeleteCreditId = '__ALL_SETTLED__';
+            document.getElementById('delete-credit-title').innerText = `Clear ${settledCount} Settled Entr${settledCount === 1 ? 'y' : 'ies'}?`;
+            document.getElementById('delete-credit-desc').innerHTML = `Remove all <span class="font-semibold text-gray-900">${settledCount} settled credit record${settledCount === 1 ? '' : 's'}</span> from Customer Credit Purchases? Each remains safely tracked under <strong>Reports → Transactions</strong> with its settled note.`;
+            document.getElementById('delete-credit-modal').classList.remove('hidden');
+            document.getElementById('delete-credit-modal').classList.add('flex');
+        }
+
+        function closeDeleteCreditModal() {
+            pendingDeleteCreditId = null;
+            document.getElementById('delete-credit-modal').classList.add('hidden');
+            document.getElementById('delete-credit-modal').classList.remove('flex');
+        }
+
+        function confirmDeleteCredit() {
+            if (pendingDeleteCreditId === null) return;
+
+            if (pendingDeleteCreditId === '__ALL_SETTLED__') {
+                // Guarantee every settled entry copies its note onto its matching transaction before removal
+                syncSettledCreditNotes();
+                const removedCount = creditSales.filter(c => c.paid).length;
+                creditSales = creditSales.filter(c => !c.paid);
+                closeDeleteCreditModal();
+                renderAllViews();
+                saveData(true);
+                showToast(`Cleared ${removedCount} settled entr${removedCount === 1 ? 'y' : 'ies'} (kept in Reports → Transactions).`);
+                return;
+            }
+
+            const entry = creditSales.find(c => c.id === pendingDeleteCreditId);
+            if (!entry || !entry.paid) {
+                closeDeleteCreditModal();
+                return;
+            }
+            const tx = findTransactionForCredit(entry);
+            if (tx) {
+                appendSettledNoteToTransaction(
+                    tx,
+                    entry.datePaid || tx.datePaid || entry.date,
+                    entry.paymentMethod || tx.paymentMethod
+                );
+            }
+            creditSales = creditSales.filter(c => c.id !== pendingDeleteCreditId);
+            closeDeleteCreditModal();
+            renderAllViews();
+            saveData(true);
+            showToast(`Removed settled entry for ${entry.customerName} (kept in Reports → Transactions).`);
         }
 
         function renderCustomerOptions() {
@@ -2968,24 +3154,18 @@
                 return;
             }
             tbody.innerHTML = transactions.map(tx => {
-                const txItems = parseTransactionItems(tx);
                 const pending = isTransactionPending(tx);
                 const adj = getTransactionLineAdjustment(tx);
                 const hasMismatch = Math.abs(adj) >= 0.01;
                 const safeId = Number(tx.id) || 0;
                 const paidDifferentMonth = tx.datePaid && (tx.datePaid.slice(0, 7) !== (tx.date || '').slice(0, 7));
-                const derivedNotes = tx.notes !== undefined
-                    ? tx.notes
-                    : txItems
-                        .filter(i => i.overrideNote)
-                        .map(i => `${i.name}: ${i.overrideNote}`)
-                        .join(' | ');
-                const safeNotes = escapeHtml(derivedNotes || '');
+                const derivedNotes = getTransactionNotes(tx);
+                const safeNotes = escapeHtml(derivedNotes);
                 return `
                 <tr class="hover:bg-gray-50 transition">
                     <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">
                         <div>${escapeHtml(tx.date)}</div>
-                        ${paidDifferentMonth ? `<div class="text-[10px] text-emerald-600 font-medium">Paid ${escapeHtml(tx.datePaid)}</div>` : ''}
+                        ${paidDifferentMonth ? `<div class="text-[10px] text-emerald-600 font-medium">Paid ${escapeHtml(formatDateMDY(tx.datePaid))}</div>` : ''}
                     </td>
                     <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${escapeHtml(tx.customerName || 'Walk-in Customer')}</td>
                     <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-600 whitespace-nowrap">
@@ -2997,7 +3177,7 @@
                             ${escapeHtml(tx.itemsSummary || '—')}
                         </button>
                     </td>
-                    <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-600 max-w-[200px] truncate" title="${safeNotes}">${safeNotes || '—'}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-600 max-w-[240px]" title="${safeNotes}">${safeNotes || '—'}</td>
                     <td class="px-4 sm:px-5 py-3.5 text-right font-bold ${pending ? 'text-amber-600' : 'text-gray-900'} whitespace-nowrap">
                         ${hasMismatch ? `<span class="mr-1 text-amber-600 cursor-help" title="Line items differ from Total by ${adj > 0 ? '+' : ''}${escapeHtml(fmtPeso(adj))}. Click Edit to reconcile.">⚠</span>` : ''}
                         ${fmtPeso(tx.total || 0)}
@@ -3958,13 +4138,7 @@
             document.getElementById('tx-add-qty').value = 1;
             document.getElementById('tx-total').value = Number(tx.total || 0).toFixed(2);
             renderTxEditItems(false);
-            const derivedNotes = tx.notes !== undefined
-                ? tx.notes
-                : txEditItems
-                    .filter(i => i.overrideNote)
-                    .map(i => `${i.name}: ${i.overrideNote}`)
-                    .join(' | ');
-            document.getElementById('tx-notes').value = derivedNotes || '';
+            document.getElementById('tx-notes').value = getTransactionNotes(tx);
             const custSel = document.getElementById('tx-customer');
             custSel.innerHTML = `<option value="">Walk-in Customer</option>` +
                 customers.map(c => `<option value="${Number(c.id) || 0}">${escapeHtml(c.name)}</option>`).join('');
@@ -4082,6 +4256,8 @@
             );
             const nowPending = newPayment === 'Credit' && newTotal > 0;
 
+            tx.notes = document.getElementById('tx-notes').value.trim();
+
             if (wasPending && !nowPending) {
                 const oldCust = oldCustId ? customers.find(c => c.id == oldCustId) : null;
                 if (oldCust) oldCust.creditBalance = Math.max(0, (oldCust.creditBalance || 0) - oldTotal);
@@ -4089,6 +4265,9 @@
                 tx.paid = true;
                 tx.datePaid = tx.datePaid || todayStr();
                 tx.addedToRevenue = newTotal > 0;
+                if (newTotal > 0) {
+                    appendSettledNoteToTransaction(tx, tx.datePaid, newPayment);
+                }
             } else if (!wasPending && nowPending) {
                 if (newCust) newCust.creditBalance = (newCust.creditBalance || 0) + newTotal;
                 creditSales.unshift({
@@ -4128,7 +4307,6 @@
             tx.paymentMethod = newTotal === 0 && updatedItems.length > 0 ? 'Comped (Free)' : newPayment;
             tx.items = updatedItems;
             tx.itemsSummary = updatedItems.map(i => `${i.qty}x ${i.name}`).join(', ');
-            tx.notes = document.getElementById('tx-notes').value.trim();
             tx.customerId = newCust ? newCust.id : '';
             tx.customerName = newCust ? newCust.name : 'Walk-in Customer';
 
