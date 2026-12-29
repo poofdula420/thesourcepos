@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TheSource POS v1.9.18 (Build 127) -->
+<!-- TheSource POS v1.9.20 (Build 129) -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -72,7 +72,7 @@
                     Change Backend URL
                 </button>
             </form>
-            <p class="text-[10px] text-gray-400 font-medium">v1.9.18 (127)</p>
+            <p class="text-[10px] text-gray-400 font-medium">v1.9.20 (129)</p>
         </div>
     </div>
 
@@ -342,6 +342,10 @@
                 </div>
 
                 <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="px-4 sm:px-5 py-3.5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-bold text-gray-900">Customer Accounts</h3>
+                        <span class="text-xs text-gray-500">Auto-sorted: credit balance first, then top spender</span>
+                    </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
@@ -645,7 +649,7 @@
                 </div>
                 <button type="button" onclick="saveSyncSettings()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Save & Sync</button>
             </div>
-            <p class="text-[10px] text-gray-400 text-center">Build: v1.9.18 (127)</p>
+            <p class="text-[10px] text-gray-400 text-center">Build: v1.9.20 (129)</p>
         </div>
     </div>
 
@@ -753,10 +757,13 @@
     </div>
 
     <!-- Delete Product Confirmation Modal -->
-    <div id="delete-product-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div id="delete-product-modal" onclick="if(event.target===this) closeDeleteProductModal()" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
             <h3 class="text-lg font-bold text-gray-900">Delete Product?</h3>
-            <p class="text-sm text-gray-600">Remove <span id="delete-product-name" class="font-semibold text-gray-900"></span> from your inventory? This cannot be undone.</p>
+            <div class="space-y-1">
+                <p class="text-sm text-gray-600">Remove <span id="delete-product-name" class="font-semibold text-gray-900"></span> from your inventory? This cannot be undone.</p>
+                <p id="delete-product-meta" class="text-xs font-medium text-gray-500"></p>
+            </div>
             <div class="flex gap-2 justify-end pt-1">
                 <button type="button" onclick="closeDeleteProductModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
                 <button type="button" onclick="confirmDeleteProduct()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Delete</button>
@@ -816,7 +823,7 @@
     </div>
 
     <!-- Delete Supplier Payment Confirmation Modal -->
-    <div id="delete-supplier-payment-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div id="delete-supplier-payment-modal" onclick="if(event.target===this) closeDeleteSupplierPaymentModal()" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
             <h3 class="text-lg font-bold text-gray-900">Delete Payment Record?</h3>
             <p class="text-sm text-gray-600">Remove <span id="delete-supplier-payment-summary" class="font-semibold text-gray-900"></span> from Supplier Payment History? This cannot be undone.</p>
@@ -828,7 +835,7 @@
     </div>
 
     <!-- Delete Consignment Entry Modal -->
-    <div id="delete-consignment-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div id="delete-consignment-modal" onclick="if(event.target===this) closeDeleteConsignmentModal()" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
             <h3 class="text-lg font-bold text-gray-900">Delete Entry?</h3>
             <p class="text-sm text-gray-600">Remove <span id="delete-consignment-name" class="font-semibold text-gray-900"></span> from consignment &amp; partner-share items sold?</p>
@@ -869,7 +876,7 @@
     </div>
 
     <!-- Delete Customer Confirmation Modal -->
-    <div id="delete-customer-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div id="delete-customer-modal" onclick="if(event.target===this) closeDeleteCustomerModal()" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
             <h3 class="text-lg font-bold text-gray-900">Delete Contact?</h3>
             <p class="text-sm text-gray-600">Remove <span id="delete-customer-name" class="font-semibold text-gray-900"></span> from your customers list? This action cannot be undone.</p>
@@ -919,7 +926,7 @@
     </div>
 
     <!-- Remove Settled Credit Entry Confirmation Modal -->
-    <div id="delete-credit-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div id="delete-credit-modal" onclick="if(event.target===this) closeDeleteCreditModal()" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
             <h3 id="delete-credit-title" class="text-lg font-bold text-gray-900">Delete Settled Entry?</h3>
             <p id="delete-credit-desc" class="text-sm text-gray-600">Remove this settled entry from Customer Credit Purchases? It remains safely tracked under <strong>Reports → Transactions</strong> with its settled note.</p>
@@ -974,7 +981,7 @@
     </div>
 
     <!-- Delete Items Sold Breakdown Entry Modal -->
-    <div id="delete-sales-item-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div id="delete-sales-item-modal" onclick="if(event.target===this) closeDeleteSalesItemModal()" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
             <h3 class="text-lg font-bold text-gray-900">Delete Breakdown Entry?</h3>
             <p class="text-sm text-gray-600">Remove <span id="delete-sales-item-name" class="font-semibold text-gray-900"></span> from the <strong>selected month's</strong> paid sales? Matching transactions for this month will be updated and stock restored to Inventory.</p>
@@ -1125,7 +1132,7 @@
     </div>
 
     <!-- Delete Transaction Confirmation Modal -->
-    <div id="delete-transaction-modal" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div id="delete-transaction-modal" onclick="if(event.target===this) closeDeleteTransactionModal()" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
             <h3 class="text-lg font-bold text-gray-900">Delete Transaction?</h3>
             <p class="text-sm text-gray-600">Delete this sale of <span id="delete-tx-summary" class="font-semibold text-gray-900"></span>? This will also remove its items from Items Sold Breakdown, remove unpaid linked payouts, and restore stock to Inventory.</p>
@@ -1214,6 +1221,41 @@
             </div>
             <div class="flex justify-end shrink-0 pt-2 border-t border-gray-100">
                 <button type="button" onclick="closeSavedOrdersModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-gray-100 hover:bg-gray-200 text-gray-800">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reusable Confirmation Modal (Protects against accidental deletes/clears, overlays other modals) -->
+    <div id="confirm-action-modal" onclick="if(event.target===this) closeConfirmActionModal()" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center z-[60] p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <h3 id="confirm-action-title" class="text-lg font-bold text-gray-900">Confirm Action</h3>
+            <p id="confirm-action-desc" class="text-sm text-gray-600">Are you sure you want to continue?</p>
+            <div class="flex gap-2 justify-end pt-1">
+                <button type="button" onclick="closeConfirmActionModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                <button type="button" id="confirm-action-btn" onclick="executeConfirmAction()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clear / Reset Entire Store Confirmation Modal (Requires typing RESET) -->
+    <div id="reset-store-modal" onclick="if(event.target===this) closeResetStoreModal()" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center z-[60] p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold text-red-700">Clear / Reset Entire Store?</h3>
+            <p class="text-sm text-gray-600">This will permanently erase <strong>all products, transactions, customers, credits, and supplier records</strong> on this device and push the empty state to Google Sheets.</p>
+            <button type="button" onclick="exportBackupJSON()" class="w-full px-3.5 py-2 rounded-xl text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-800 flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="save" class="w-3.5 h-3.5"></i> Download Safety Backup First (.json)
+            </button>
+            <div class="space-y-1.5">
+                <label for="reset-confirm-input" class="block text-xs font-semibold text-gray-700">Type <span class="font-mono text-red-600">RESET</span> to confirm:</label>
+                <input type="text" id="reset-confirm-input" oninput="onResetConfirmInput()" autocomplete="off" placeholder="RESET"
+                    class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm font-mono uppercase focus:ring-2 focus:ring-red-500 outline-none">
+            </div>
+            <div class="flex gap-2 justify-end pt-1">
+                <button type="button" onclick="closeResetStoreModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                <button type="button" id="reset-confirm-btn" onclick="confirmResetAllData()" disabled
+                    class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white shadow-sm">
+                    Clear Everything
+                </button>
             </div>
         </div>
     </div>
@@ -1319,16 +1361,42 @@
         let pendingDeleteCreditId = null;
         let pendingDeleteTransactionId = null;
         let pendingDeleteSalesItemProductId = null;
+        let pendingConfirmCallback = null;
         let originalEditStock = 0;
 
-        // Collapsible reconciliation footer state (persisted via localStorage)
-        const REPORT_SUMMARY_EXPANDED_KEY = 'thesource_pos_report_summary_expanded';
-        let reportSummaryExpanded = false;
-        try {
-            reportSummaryExpanded = localStorage.getItem(REPORT_SUMMARY_EXPANDED_KEY) === 'true';
-        } catch (err) {
-            reportSummaryExpanded = false;
+        // Reusable confirmation modal helpers (never uses window.confirm)
+        function openConfirmActionModal({ title, descriptionHtml, confirmLabel = 'Delete', onConfirm }) {
+            pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+            document.getElementById('confirm-action-title').innerText = title || 'Confirm Action';
+            document.getElementById('confirm-action-desc').innerHTML = descriptionHtml || 'Are you sure you want to continue?';
+            const btn = document.getElementById('confirm-action-btn');
+            if (btn) btn.innerText = confirmLabel;
+            const modal = document.getElementById('confirm-action-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
+
+        function closeConfirmActionModal() {
+            pendingConfirmCallback = null;
+            const modal = document.getElementById('confirm-action-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeConfirmAction() {
+            const cb = pendingConfirmCallback;
+            closeConfirmActionModal();
+            if (cb) cb();
+        }
+
+        const REPORT_SUMMARY_EXPANDED_KEY = 'thesource_pos_report_summary_expanded';
+        let reportSummaryExpanded = (() => {
+            try {
+                return localStorage.getItem(REPORT_SUMMARY_EXPANDED_KEY) === 'true';
+            } catch (err) {
+                return false;
+            }
+        })();
 
         function toggleReportSummary() {
             reportSummaryExpanded = !reportSummaryExpanded;
@@ -1978,6 +2046,34 @@
         }
 
         function resetAllData() {
+            const input = document.getElementById('reset-confirm-input');
+            const btn = document.getElementById('reset-confirm-btn');
+            if (input) input.value = '';
+            if (btn) btn.disabled = true;
+            const modal = document.getElementById('reset-store-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+            setTimeout(() => { if (input) input.focus(); }, 80);
+        }
+
+        function closeResetStoreModal() {
+            const modal = document.getElementById('reset-store-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function onResetConfirmInput() {
+            const input = document.getElementById('reset-confirm-input');
+            const btn = document.getElementById('reset-confirm-btn');
+            if (!input || !btn) return;
+            btn.disabled = input.value.trim().toUpperCase() !== 'RESET';
+        }
+
+        function confirmResetAllData() {
+            const input = document.getElementById('reset-confirm-input');
+            if (!input || input.value.trim().toUpperCase() !== 'RESET') return;
+            closeResetStoreModal();
             localStorage.removeItem(STORAGE_KEY);
             categories = [];
             products = [];
@@ -2023,6 +2119,34 @@
                 if (isMobile || (Date.now() - lastHiddenAt > 3000)) {
                     lockPOS();
                 }
+            }
+        });
+
+        // Close confirmation/delete modals safely with Escape without taking any destructive action
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            const isOpen = (id) => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains('hidden');
+            };
+            if (isOpen('confirm-action-modal')) {
+                closeConfirmActionModal();
+            } else if (isOpen('reset-store-modal')) {
+                closeResetStoreModal();
+            } else if (isOpen('delete-product-modal')) {
+                closeDeleteProductModal();
+            } else if (isOpen('delete-supplier-payment-modal')) {
+                closeDeleteSupplierPaymentModal();
+            } else if (isOpen('delete-consignment-modal')) {
+                closeDeleteConsignmentModal();
+            } else if (isOpen('delete-customer-modal')) {
+                closeDeleteCustomerModal();
+            } else if (isOpen('delete-credit-modal')) {
+                closeDeleteCreditModal();
+            } else if (isOpen('delete-sales-item-modal')) {
+                closeDeleteSalesItemModal();
+            } else if (isOpen('delete-transaction-modal')) {
+                closeDeleteTransactionModal();
             }
         });
 
@@ -2151,14 +2275,26 @@
             const product = products.find(p => p.id === productId);
             if (!item) return;
 
-            item.qty += delta;
-            if (product && item.qty > product.stock) {
+            const nextQty = item.qty + delta;
+            if (product && nextQty > product.stock) {
                 item.qty = product.stock;
                 showToast(`Max stock reached (${product.stock})`);
+                renderCart();
+                return;
             }
-            if (item.qty <= 0) {
-                cart = cart.filter(i => i.id !== productId);
+            if (nextQty <= 0) {
+                openConfirmActionModal({
+                    title: 'Remove Item from Sale?',
+                    descriptionHtml: `Remove <span class="font-semibold text-gray-900">${escapeHtml(item.name)}</span> from the current sale?`,
+                    confirmLabel: 'Remove',
+                    onConfirm: () => {
+                        cart = cart.filter(i => i.id !== productId);
+                        renderCart();
+                    }
+                });
+                return;
             }
+            item.qty = nextQty;
             renderCart();
         }
 
@@ -2197,8 +2333,19 @@
         }
 
         function clearCart() {
-            cart = [];
-            renderCart();
+            if (cart.length === 0) return;
+            const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
+            const total = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+            openConfirmActionModal({
+                title: 'Clear Current Sale?',
+                descriptionHtml: `Remove <span class="font-semibold text-gray-900">${totalItems} item${totalItems !== 1 ? 's' : ''} (${escapeHtml(fmtPeso(total))})</span> from the current sale?`,
+                confirmLabel: 'Clear Sale',
+                onConfirm: () => {
+                    cart = [];
+                    renderCart();
+                    showToast('Current sale cleared.');
+                }
+            });
         }
 
         function renderCart() {
@@ -2361,10 +2508,19 @@
         }
 
         function deleteSavedOrder(orderId) {
-            savedOrders = savedOrders.filter(o => o.id !== orderId);
-            renderSavedOrdersList();
-            saveData();
-            showToast('Saved order deleted.');
+            const order = savedOrders.find(o => o.id === orderId);
+            if (!order) return;
+            openConfirmActionModal({
+                title: 'Delete Saved Order?',
+                descriptionHtml: `Remove the saved order for <span class="font-semibold text-gray-900">${escapeHtml(order.customerName || 'Walk-in Customer')} (${escapeHtml(fmtPeso(order.total || 0))})</span>? This cannot be undone.`,
+                confirmLabel: 'Delete',
+                onConfirm: () => {
+                    savedOrders = savedOrders.filter(o => o.id !== orderId);
+                    renderSavedOrdersList();
+                    saveData();
+                    showToast('Saved order deleted.');
+                }
+            });
         }
 
         // Complete Sale -> Automatically save locally & push to Google Sheets
@@ -2491,18 +2647,50 @@
         // Render Customers Table, Credit Reminders & Cart Dropdown
         function renderCustomers() {
             const tbody = document.getElementById('customers-tbody');
-            tbody.innerHTML = customers.length === 0
+
+            // Auto-sort customers: accounts with an unpaid credit balance first (highest balance first),
+            // then by highest total spent (descending), then alphabetically by name.
+            const sortedCustomers = [...customers].sort((a, b) => {
+                const creditA = Number(a.creditBalance) || 0;
+                const creditB = Number(b.creditBalance) || 0;
+                const hasCreditA = creditA > 0 ? 1 : 0;
+                const hasCreditB = creditB > 0 ? 1 : 0;
+                if (hasCreditA !== hasCreditB) return hasCreditB - hasCreditA;
+                if (creditB !== creditA) return creditB - creditA;
+
+                const spentA = Number(a.spent) || 0;
+                const spentB = Number(b.spent) || 0;
+                if (spentB !== spentA) return spentB - spentA;
+
+                return String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' });
+            });
+
+            // Identify highest total spend (strictly > 0) for subtle Top Spender badge (handles ties)
+            const maxSpent = customers.reduce((max, c) => Math.max(max, Number(c.spent) || 0), 0);
+
+            tbody.innerHTML = sortedCustomers.length === 0
                 ? `<tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">No customers saved yet.</td></tr>`
-                : customers.map(c => {
+                : sortedCustomers.map(c => {
                     const safeId = Number(c.id) || 0;
+                    const creditVal = Number(c.creditBalance) || 0;
+                    const spentVal = Number(c.spent) || 0;
+                    const hasCredit = creditVal > 0;
+                    const isTopSpender = maxSpent > 0 && spentVal === maxSpent;
+                    const rowClass = hasCredit
+                        ? 'bg-amber-50/40 hover:bg-amber-50/70 transition'
+                        : 'hover:bg-gray-50 transition';
                     return `
-                <tr class="hover:bg-gray-50 transition">
-                    <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">${escapeHtml(c.name)}</td>
+                <tr class="${rowClass}">
+                    <td class="px-4 sm:px-5 py-3.5 font-semibold text-gray-900 whitespace-nowrap">
+                        ${escapeHtml(c.name)}
+                        ${hasCredit ? `<span class="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">Credit</span>` : ''}
+                        ${isTopSpender ? `<span class="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Top Spender</span>` : ''}
+                    </td>
                     <td class="px-4 sm:px-5 py-3.5 text-gray-600 whitespace-nowrap">${escapeHtml(c.phone || '—')}</td>
                     <td class="px-4 sm:px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">${escapeHtml(c.lastOrder || '—')}</td>
                     <td class="px-4 sm:px-5 py-3.5 font-medium text-gray-800">${Number(c.orders) || 0}</td>
-                    <td class="px-4 sm:px-5 py-3.5 text-right font-semibold whitespace-nowrap ${c.creditBalance > 0 ? 'text-amber-600' : 'text-gray-400'}">${fmtPeso(c.creditBalance || 0)}</td>
-                    <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">${fmtPeso(c.spent || 0)}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-right font-semibold whitespace-nowrap ${hasCredit ? 'text-amber-600' : 'text-gray-400'}">${fmtPeso(creditVal)}</td>
+                    <td class="px-4 sm:px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">${fmtPeso(spentVal)}</td>
                     <td class="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap space-x-1">
                         <button onclick="openEditCustomerModal(${safeId})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition">Edit</button>
                         <button onclick="openDeleteCustomerModal(${safeId})" class="text-xs font-semibold text-red-600 hover:text-red-800 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Delete</button>
@@ -3560,6 +3748,10 @@
             if (!p) return;
             pendingDeleteProductId = id;
             document.getElementById('delete-product-name').innerText = p.name;
+            const metaEl = document.getElementById('delete-product-meta');
+            if (metaEl) {
+                metaEl.innerText = `${p.category || 'Uncategorized'} • ${Number(p.stock) || 0} in stock • ${fmtPeso(p.price || 0)}`;
+            }
             document.getElementById('delete-product-modal').classList.remove('hidden');
             document.getElementById('delete-product-modal').classList.add('flex');
         }
@@ -4119,8 +4311,18 @@
         }
 
         function removeTxEditItem(idx) {
-            txEditItems.splice(idx, 1);
-            renderTxEditItems(true);
+            const item = txEditItems[idx];
+            if (!item) return;
+            openConfirmActionModal({
+                title: 'Remove Item?',
+                descriptionHtml: `Remove <span class="font-semibold text-gray-900">${Number(item.qty) || 1}x ${escapeHtml(item.name)}</span> from this transaction? Changes only save when you click Update Transaction.`,
+                confirmLabel: 'Remove',
+                onConfirm: () => {
+                    if (!txEditItems[idx]) return;
+                    txEditItems.splice(idx, 1);
+                    renderTxEditItems(true);
+                }
+            });
         }
 
         // Transaction Edit / Delete Modal Handlers (With Stock, Credit & Reconciliation Sync)
